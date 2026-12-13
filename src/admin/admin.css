@@ -704,3 +704,61 @@
 .ts-line.warn {
   color: #9a5b00;
 }
+
+/* Results */
+.ts-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.ts-result .field.inline input {
+  width: 64px;
+}
+
+.adjust-form {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.adjust-form .narrow-field input {
+  width: 140px;
+}
+
+.adjust-form .grow {
+  flex: 1;
+  min-width: 180px;
+}
+
+.adj-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.adj-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0ece3;
+}
+
+.adj-val {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.reveal-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e4e0d6;
+}

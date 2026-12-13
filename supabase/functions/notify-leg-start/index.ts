@@ -17,6 +17,11 @@ const MESSAGES: Record<string, (n: number) => { title: string; body: string }> =
   en: (n) => ({ title: `Leg ${n} has started!`, body: 'Open the app for the first clue.' }),
 }
 
+const FINAL: Record<string, { title: string; body: string }> = {
+  sv: { title: 'Slutresultatet är här!', body: 'Öppna appen och se vem som vann.' },
+  en: { title: 'The final results are in!', body: 'Open the app to see who won.' },
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
@@ -31,8 +36,8 @@ Deno.serve(async (req) => {
   const { data: isAdmin, error: adminError } = await asCaller.rpc('is_admin')
   if (adminError || !isAdmin) return json({ error: 'Only the game master can send notifications' }, 403)
 
-  const { play_id, team_id, leg_number } = await req.json()
-  if (!play_id || !leg_number) return json({ error: 'play_id and leg_number are required' }, 400)
+  const { play_id, team_id, leg_number, kind = 'leg' } = await req.json()
+  if (!play_id || (kind === 'leg' && !leg_number)) return json({ error: 'play_id and leg_number are required' }, 400)
 
   const db = createClient(url, serviceKey)
   const { data: settings, error: settingsError } = await db.rpc('get_push_settings')
@@ -50,7 +55,7 @@ Deno.serve(async (req) => {
 
   await Promise.allSettled(
     (subs ?? []).map(async (s) => {
-      const msg = (MESSAGES[s.lang] ?? MESSAGES.sv)(leg_number)
+      const msg = kind === 'final' ? (FINAL[s.lang] ?? FINAL.sv) : (MESSAGES[s.lang] ?? MESSAGES.sv)(leg_number)
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },

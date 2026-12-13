@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useI18n } from '../i18n'
 import LiveControl, { type LiveLeg } from './LiveControl'
+import ResultsPanel from './ResultsPanel'
 
 type Play = {
   id: string
@@ -13,6 +14,7 @@ type Play = {
   scoring_mode: 'placement' | 'time'
   placement_points: number[]
   show_leaderboard: boolean
+  revealed_at: string | null
   scripts: { id: string; name: string } | null
 }
 
@@ -48,7 +50,7 @@ export default function PlayPage() {
   const loadPlay = useCallback(async () => {
     const { data, error } = await supabase
       .from('plays')
-      .select('id, name, game_code, status, clue_interval_sec, scoring_mode, placement_points, show_leaderboard, scripts(id, name)')
+      .select('id, name, game_code, status, clue_interval_sec, scoring_mode, placement_points, show_leaderboard, revealed_at, scripts(id, name)')
       .eq('id', id)
       .single()
     if (error) setError(error.message)
@@ -60,7 +62,7 @@ export default function PlayPage() {
     loadPlay()
     supabase
       .from('play_legs')
-      .select('id, position, name, skipped, clue_interval_sec, location_name, is_social_stop, lat, play_clues(count)')
+      .select('id, position, name, skipped, clue_interval_sec, task_bonus_points, location_name, is_social_stop, lat, play_clues(count)')
       .eq('play_id', id)
       .order('position')
       .then(({ data }) => setLegs((data as unknown as LegRow[]) ?? []))
@@ -192,7 +194,23 @@ export default function PlayPage() {
         </div>
       </div>
 
-      <LiveControl key={resets} playId={play.id} legs={legs} teams={teams} defaultIntervalSec={play.clue_interval_sec} />
+      <LiveControl
+        key={resets}
+        playId={play.id}
+        legs={legs}
+        teams={teams}
+        defaultIntervalSec={play.clue_interval_sec}
+        mode={play.scoring_mode}
+      />
+
+      <ResultsPanel
+        key={`r${resets}`}
+        playId={play.id}
+        teams={teams}
+        mode={play.scoring_mode}
+        revealed={!!play.revealed_at}
+        onChanged={loadPlay}
+      />
 
       <div className="card">
         <div className="legs-head tight">

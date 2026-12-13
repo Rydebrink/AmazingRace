@@ -265,4 +265,42 @@ export const sv: Dict = {
   'live.placement': (v: V) => `${v.n}:${[1, 2].includes(Number(v.n) % 10) && ![11, 12].includes(Number(v.n) % 100) ? 'a' : 'e'}`,
   'live.byHand': 'manuellt',
   'live.lastAttempt': 'Senaste försök: {m} m bort (GPS ±{acc} m)',
+  'live.bonusPoints': 'Bonuspoäng',
+  'live.bonusMinutes': 'Bonusminuter',
+  'live.saveResult': 'Spara resultat',
+  'live.resultSaved': 'Klar · +{n}',
+  'live.editResult': 'Ändra',
+
+  // Topplista (gemensam)
+  'lb.title': 'Topplista',
+  'lb.standings': 'Ställning',
+  'lb.points': (v: V) => (v.n === 1 ? '1 poäng' : `${v.n} poäng`),
+  'lb.legsDone': (v: V) => (v.n === 1 ? '1 etapp' : `${v.n} etapper`),
+  'lb.breakdown': 'Placering {p} + bonus {b} + justeringar {a}',
+  'lb.breakdownTime': 'Etapptid {t} − bonus {b} min + justeringar {a}',
+  'lb.empty': 'Inga resultat än.',
+
+  // Admin: topplista, justeringar, avslöjande
+  'adm.adjustTitle': 'Justera poäng',
+  'adm.adjustTitleTime': 'Justera tid',
+  'adm.adjustTeam': 'Lag',
+  'adm.adjustPoints': 'Poäng (+/−)',
+  'adm.adjustMinutes': 'Minuter (+ straff / − bonus)',
+  'adm.adjustNote': 'Anledning',
+  'adm.adjustNotePh': 't.ex. Bästa utklädnaden',
+  'adm.adjustAdd': 'Lägg till',
+  'adm.adjustments': 'Justeringar',
+  'adm.confirmRemoveAdj': 'Ta bort den här justeringen?',
+  'adm.reveal': 'Visa slutresultatet',
+  'adm.revealHint': 'Alla telefoner växlar till slutresultatet och får en notis.',
+  'adm.confirmReveal': 'Visa slutresultatet på alla telefoner nu?',
+  'adm.hide': 'Dölj slutresultatet igen',
+  'adm.revealed': 'Slutresultatet visas på alla telefoner.',
+
+  // Telefon: slutresultat
+  'final.title': 'Slutresultat',
+  'final.winner': '{name} vinner!',
+  'final.winners': 'Delad seger!',
+  'final.yourPlace': 'Er placering: {n}',
+  'final.thanks': 'Tack för att ni spelade!',
 }

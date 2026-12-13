@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { formatCountdown, LanguageSwitch, useI18n } from '../i18n'
 import PushCard from './PushCard'
 import CheckInButton from './CheckInButton'
+import { getLeaderboard, LeaderboardList, type Leaderboard } from '../lib/leaderboard'
 import { getFollowedTeam, getMyDevice, getTeamView, leavePlay, setFollowedTeam, type MyDevice, type TeamView } from './session'
 
 type TeamRow = { id: string; name: string; color: string }
@@ -24,6 +25,7 @@ export default function PlayerHome() {
   const [teams, setTeams] = useState<TeamRow[]>([])
   const [follow, setFollow] = useState<string | null>(getFollowedTeam())
   const [view, setView] = useState<TeamView | null>(null)
+  const [board, setBoard] = useState<Leaderboard | null>(null)
   const [now, setNow] = useState(Date.now())
   const [fresh, setFresh] = useState(false)
   const offset = useRef(0) // server clock minus phone clock
@@ -46,6 +48,8 @@ export default function PlayerHome() {
       }
       lastCount.current = count
       setView(v)
+      if (v.play.show_leaderboard || v.play.revealed) setBoard(await getLeaderboard().catch(() => null))
+      else setBoard(null)
     } catch {
       /* network hiccup: the next tick or live update retries */
     }
@@ -149,11 +153,46 @@ export default function PlayerHome() {
     </div>
   )
 
+  const standings =
+    board && board.visible && board.rows.length > 0 && !view.play.revealed ? (
+      <div className="standings">
+        <h3>{t('lb.standings')}</h3>
+        <LeaderboardList board={board} highlightTeamId={view.team.id} />
+      </div>
+    ) : null
+
   const leaveButton = (
     <button className="text-btn" onClick={leave}>
       {isTeam ? t('player.leave') : t('player.stopWatching')}
     </button>
   )
+
+  // Final results
+  if (view.play.revealed && board) {
+    const winners = board.rows.filter((r) => r.rank === 1)
+    const mine = board.rows.find((r) => r.team.id === view.team.id)
+    return (
+      <main className="join player final">
+        <div className="top-row">
+          <div className="badge">Race Day</div>
+          <LanguageSwitch />
+        </div>
+        <p className="eyebrow">{view.play.name}</p>
+        <h1>{t('final.title')}</h1>
+        <div className="winner-card">
+          <span className="trophy" aria-hidden>
+            ★
+          </span>
+          <strong>{winners.length === 1 ? t('final.winner', { name: winners[0].team.name }) : t('final.winners')}</strong>
+          {winners.length > 1 && <span>{winners.map((w) => w.team.name).join(' · ')}</span>}
+        </div>
+        {isTeam && mine && <p className="your-place">{t('final.yourPlace', { n: mine.rank })}</p>}
+        <LeaderboardList board={board} highlightTeamId={view.team.id} showBreakdown />
+        <p className="join-note">{t('final.thanks')}</p>
+        {leaveButton}
+      </main>
+    )
+  }
 
   // Waiting for the first leg
   if (!leg) {
@@ -165,6 +204,7 @@ export default function PlayerHome() {
           <p>{t('player.notStarted')}</p>
         </div>
         <PushCard />
+        {standings}
         {followSwitch}
         <div className="teams-in-game">
           <h3>{t('player.teamsInGame')}</h3>
@@ -226,6 +266,7 @@ export default function PlayerHome() {
         )}
         <p className="join-note">{t('task.waitResult')}</p>
         <PushCard />
+        {standings}
         {followSwitch}
         {leaveButton}
       </main>
@@ -266,6 +307,7 @@ export default function PlayerHome() {
       {isTeam && <CheckInButton onCheckedIn={refresh} />}
       <PushCard />
 
+      {standings}
       {followSwitch}
       {leaveButton}
     </main>

@@ -269,6 +269,44 @@ export const en = {
   'live.placement': '#{n}',
   'live.byHand': 'by hand',
   'live.lastAttempt': 'Last try: {m} m away (GPS ±{acc} m)',
+  'live.bonusPoints': 'Bonus points',
+  'live.bonusMinutes': 'Bonus minutes',
+  'live.saveResult': 'Save result',
+  'live.resultSaved': 'Done · +{n}',
+  'live.editResult': 'Change',
+
+  // Leaderboard (shared)
+  'lb.title': 'Leaderboard',
+  'lb.standings': 'Standings',
+  'lb.points': (v: V) => (v.n === 1 ? '1 point' : `${v.n} points`),
+  'lb.legsDone': (v: V) => (v.n === 1 ? '1 leg' : `${v.n} legs`),
+  'lb.breakdown': 'Placement {p} + bonus {b} + adjustments {a}',
+  'lb.breakdownTime': 'Leg time {t} − bonus {b} min + adjustments {a}',
+  'lb.empty': 'No results yet.',
+
+  // Admin: leaderboard, adjustments, reveal
+  'adm.adjustTitle': 'Adjust points',
+  'adm.adjustTitleTime': 'Adjust time',
+  'adm.adjustTeam': 'Team',
+  'adm.adjustPoints': 'Points (+/−)',
+  'adm.adjustMinutes': 'Minutes (+ penalty / − bonus)',
+  'adm.adjustNote': 'Reason',
+  'adm.adjustNotePh': 'e.g. Best costume',
+  'adm.adjustAdd': 'Add',
+  'adm.adjustments': 'Adjustments',
+  'adm.confirmRemoveAdj': 'Remove this adjustment?',
+  'adm.reveal': 'Reveal final results',
+  'adm.revealHint': 'All phones switch to the final results screen and get a notification.',
+  'adm.confirmReveal': 'Reveal the final results on every phone now?',
+  'adm.hide': 'Hide final results again',
+  'adm.revealed': 'Final results are shown on all phones.',
+
+  // Phone: final results
+  'final.title': 'Final results',
+  'final.winner': '{name} wins!',
+  'final.winners': 'Shared win!',
+  'final.yourPlace': 'Your place: {n}',
+  'final.thanks': 'Thanks for playing!',
 }
 
 export type Key = keyof typeof en

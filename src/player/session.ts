@@ -96,7 +96,14 @@ export const setFollowedTeam = (id: string) => {
 export type TeamView = {
   server_now: string
   role: 'team' | 'spectator'
-  play: { id: string; name: string; status: 'setup' | 'live' | 'finished'; show_leaderboard: boolean }
+  play: {
+    id: string
+    name: string
+    status: 'setup' | 'live' | 'finished'
+    show_leaderboard: boolean
+    revealed: boolean
+    scoring_mode: 'placement' | 'time'
+  }
   team: { id: string; name: string; color: string }
   leg_count: number
   leg: null | {

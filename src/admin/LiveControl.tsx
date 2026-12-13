@@ -8,6 +8,7 @@ export type LiveLeg = {
   name: string
   skipped: boolean
   clue_interval_sec: number | null
+  task_bonus_points: number
   play_clues: { count: number }[]
 }
 export type LiveTeam = { id: string; name: string; color: string }
@@ -21,14 +22,15 @@ type TeamLeg = {
   checked_in_at: string | null
   check_in_method: 'gps' | 'manual' | null
   placement: number | null
+  task_points: number
   finished_at: string | null
 }
 
 type Attempt = { team_id: string; data: { team_leg_id: string; distance_m: number; accuracy_m: number; ok: boolean } }
 
-type Props = { playId: string; legs: LiveLeg[]; teams: LiveTeam[]; defaultIntervalSec: number }
+type Props = { playId: string; legs: LiveLeg[]; teams: LiveTeam[]; defaultIntervalSec: number; mode: 'placement' | 'time' }
 
-export default function LiveControl({ playId, legs, teams, defaultIntervalSec }: Props) {
+export default function LiveControl({ playId, legs, teams, defaultIntervalSec, mode }: Props) {
   const { t, lang } = useI18n()
   const [rows, setRows] = useState<TeamLeg[]>([])
   const [attempts, setAttempts] = useState<Attempt[]>([])
@@ -36,6 +38,7 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Record<string, string>>({})
 
   const active = legs.filter((l) => !l.skipped).sort((a, b) => a.position - b.position)
   const legIds = legs.map((l) => l.id).join(',')
@@ -44,7 +47,7 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
     if (!legIds) return
     const { data, error } = await supabase
       .from('team_legs')
-      .select('id, team_id, play_leg_id, started_at, extra_clues, checked_in_at, check_in_method, placement, finished_at')
+      .select('id, team_id, play_leg_id, started_at, extra_clues, checked_in_at, check_in_method, placement, task_points, finished_at')
       .in('play_leg_id', legIds.split(','))
     if (error) setError(error.message)
     else setRows(data as TeamLeg[])
@@ -130,6 +133,15 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
     load()
   }
 
+  async function saveResult(teamLegId: string) {
+    const n = Number(editing[teamLegId] ?? 0)
+    setError(null)
+    const { error } = await supabase.rpc('set_leg_result', { p_team_leg_id: teamLegId, p_points: Math.max(0, Math.round(n || 0)) })
+    if (error) setError(error.message)
+    setEditing(({ [teamLegId]: _, ...rest }) => rest)
+    load()
+  }
+
   async function nextClue(teamLegId: string) {
     setError(null)
     const { error } = await supabase.rpc('reveal_next_clue', { p_team_leg_id: teamLegId })
@@ -208,6 +220,38 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
               {lastTry && (
                 <div className="ts-line small warn">
                   {t('live.lastAttempt', { m: lastTry.data.distance_m, acc: lastTry.data.accuracy_m })}
+                </div>
+              )}
+              {cur?.row.checked_in_at && (
+                <div className="ts-result">
+                  {cur.row.finished_at && editing[cur.row.id] === undefined ? (
+                    <>
+                      <span className="ok small">{t('live.resultSaved', { n: cur.row.task_points })}</span>
+                      <button
+                        className="btn small link"
+                        onClick={() => setEditing({ ...editing, [cur.row.id]: String(cur.row.task_points) })}
+                      >
+                        {t('live.editResult')}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <label className="field inline">
+                        <span>{mode === 'placement' ? t('live.bonusPoints') : t('live.bonusMinutes')}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={cur.leg.task_bonus_points || undefined}
+                          value={editing[cur.row.id] ?? String(cur.row.task_points)}
+                          onChange={(e) => setEditing({ ...editing, [cur.row.id]: e.target.value })}
+                        />
+                      </label>
+                      {cur.leg.task_bonus_points > 0 && <span className="muted small">/ {cur.leg.task_bonus_points}</span>}
+                      <button className="btn small secondary" onClick={() => saveResult(cur.row.id)}>
+                        {t('live.saveResult')}
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
               <div className="ts-actions">
