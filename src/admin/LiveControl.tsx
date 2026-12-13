@@ -63,9 +63,10 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
     const channel = supabase
       .channel(`live-${playId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'team_legs' }, () => load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'events', filter: `play_id=eq.${playId}` }, () => load())
       .subscribe()
     const tick = setInterval(() => setNow(Date.now()), 1000)
-    const poll = setInterval(load, 15000) // failed check-in attempts don't change team_legs
+    const poll = setInterval(load, 30000) // safety net if the live connection drops
     return () => {
       supabase.removeChannel(channel)
       clearInterval(tick)
