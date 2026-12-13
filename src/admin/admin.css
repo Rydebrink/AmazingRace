@@ -683,3 +683,16 @@
   margin-top: 6px;
   align-items: center;
 }
+
+.danger-zone {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.danger-zone p {
+  margin: 8px 0 0;
+  max-width: 520px;
+}

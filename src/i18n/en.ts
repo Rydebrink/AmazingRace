@@ -219,6 +219,10 @@ export const en = {
   'play.noLocation': 'no location',
   'play.noPinWarn': 'no pin!',
   'play.deletePlay': 'Delete play',
+  'play.resetPlay': 'Restart play',
+  'play.resetHint': 'For testing: clears all progress and puts the play back to "Setting up". Teams, PINs and joined phones stay.',
+  'play.confirmReset': 'Restart "{name}"? All started legs and progress are cleared. Teams, PINs and joined phones stay.',
+  'play.resetDone': 'The play has been restarted',
   'play.confirmDelete': 'Delete the play "{name}" with its teams and results? This can\'t be undone.',
 
   // Admin: live control

@@ -219,6 +219,10 @@ export const sv: Dict = {
   'play.noLocation': 'ingen plats',
   'play.noPinWarn': 'ingen pin!',
   'play.deletePlay': 'Ta bort spelomgången',
+  'play.resetPlay': 'Starta om spelomgången',
+  'play.resetHint': 'För test: nollställer allt som hänt och sätter omgången till "Förbereds". Lag, PIN-koder och anslutna telefoner ligger kvar.',
+  'play.confirmReset': 'Starta om "{name}"? Alla startade etapper och allt som hänt nollställs. Lag, PIN-koder och anslutna telefoner ligger kvar.',
+  'play.resetDone': 'Spelomgången är omstartad',
   'play.confirmDelete': 'Ta bort spelomgången "{name}" med lag och resultat? Det går inte att ångra.',
 
   // Admin: spelkontroll

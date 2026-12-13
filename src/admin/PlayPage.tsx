@@ -37,6 +37,7 @@ export default function PlayPage() {
   const [error, setError] = useState<string | null>(null)
   const [savedNote, setSavedNote] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [resets, setResets] = useState(0)
 
   const loadTeams = useCallback(async () => {
     const { data, error } = await supabase.rpc('admin_list_teams', { p_play_id: id })
@@ -124,6 +125,20 @@ export default function PlayPage() {
     else loadTeams()
   }
 
+  async function resetPlay() {
+    if (!window.confirm(t('play.confirmReset', { name: play!.name }))) return
+    setError(null)
+    const { error } = await supabase.rpc('reset_play', { p_play_id: play!.id })
+    if (error) {
+      setError(error.message)
+      return
+    }
+    await loadPlay()
+    setResets((n) => n + 1) // remount live control with fresh data
+    setSavedNote(t('play.resetDone'))
+    setTimeout(() => setSavedNote(null), 2500)
+  }
+
   async function removePlay() {
     if (!window.confirm(t('play.confirmDelete', { name: play!.name }))) return
     const { error } = await supabase.from('plays').delete().eq('id', play!.id)
@@ -177,7 +192,7 @@ export default function PlayPage() {
         </div>
       </div>
 
-      <LiveControl playId={play.id} legs={legs} teams={teams} defaultIntervalSec={play.clue_interval_sec} />
+      <LiveControl key={resets} playId={play.id} legs={legs} teams={teams} defaultIntervalSec={play.clue_interval_sec} />
 
       <div className="card">
         <div className="legs-head tight">
@@ -326,9 +341,17 @@ export default function PlayPage() {
         </ol>
       </div>
 
-      <button className="btn danger" onClick={removePlay}>
-        {t('play.deletePlay')}
-      </button>
+      <div className="card danger-zone">
+        <div>
+          <button className="btn secondary" onClick={resetPlay}>
+            {t('play.resetPlay')}
+          </button>
+          <p className="muted small">{t('play.resetHint')}</p>
+        </div>
+        <button className="btn danger" onClick={removePlay}>
+          {t('play.deletePlay')}
+        </button>
+      </div>
     </section>
   )
 }
