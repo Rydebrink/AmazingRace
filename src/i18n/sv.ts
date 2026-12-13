@@ -73,6 +73,16 @@ export const sv: Dict = {
   'game.nextClueIn': 'Nästa ledtråd om {time}',
   'game.allClues': 'Alla ledtrådar visas',
   'game.noClues': 'Den här etappen har inga ledtrådar. Fråga spelledaren.',
+  'game.timeOnLeg': 'Tid på etappen',
+  'push.offTitle': 'Få en notis när nästa etapp startar',
+  'push.turnOn': 'Slå på notiser',
+  'push.turningOn': 'Slår på…',
+  'push.on': 'Notiser är på för den här telefonen.',
+  'push.denied': 'Notiser är blockerade för sajten. Tillåt dem i telefonens inställningar för att få en notis när en etapp startar.',
+  'push.homeScreenTitle': 'Vill ni få en notis när en etapp startar?',
+  'push.homeScreenBody':
+    "På iPhone måste appen först läggas till på hemskärmen: tryck på Dela och sedan 'Lägg till på hemskärmen'. Öppna Race Day från hemskärmen och gå med igen med spelkoden och PIN-koden.",
+  'push.failed': 'Det gick inte att slå på notiser. Försök igen.',
   'game.checkInSoon': 'Incheckning kommer i nästa version av appen. Säg till spelledaren när ni är framme.',
 
   // Admin: inloggning
@@ -229,4 +239,5 @@ export const sv: Dict = {
   'live.confirmStartOne': 'Starta etapp {n} för {team} nu?',
   'live.noMoreLegs': 'Sista etappen',
   'live.updatedLive': 'Uppdateras direkt',
+  'live.notified': 'Notis skickad till {n} telefoner',
 }

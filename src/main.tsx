@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import './index.css'
 import { I18nProvider } from './i18n'
+import { registerServiceWorker } from './player/push'
+
+registerServiceWorker()
 import JoinPage from './JoinPage.tsx'
 import PlayerHome from './player/PlayerHome.tsx'
 

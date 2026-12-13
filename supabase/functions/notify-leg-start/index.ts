@@ -1,0 +1,76 @@
+// Sends a push notification to the phones in a play when the game master starts a leg.
+// Called by the admin view right after start_leg. Only the game master may call it.
+import webpush from 'npm:web-push@3.6.7'
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+
+const MESSAGES: Record<string, (n: number) => { title: string; body: string }> = {
+  sv: (n) => ({ title: `Etapp ${n} har startat!`, body: 'Öppna appen för första ledtråden.' }),
+  en: (n) => ({ title: `Leg ${n} has started!`, body: 'Open the app for the first clue.' }),
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+
+  const url = Deno.env.get('SUPABASE_URL')!
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+
+  // Is the caller the game master?
+  const asCaller = createClient(url, anonKey, {
+    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+  })
+  const { data: isAdmin, error: adminError } = await asCaller.rpc('is_admin')
+  if (adminError || !isAdmin) return json({ error: 'Only the game master can send notifications' }, 403)
+
+  const { play_id, team_id, leg_number } = await req.json()
+  if (!play_id || !leg_number) return json({ error: 'play_id and leg_number are required' }, 400)
+
+  const db = createClient(url, serviceKey)
+  const { data: settings, error: settingsError } = await db.rpc('get_push_settings')
+  if (settingsError || !settings?.vapid_private) return json({ error: 'Push keys are not configured' }, 500)
+  webpush.setVapidDetails(settings.vapid_subject, settings.vapid_public, settings.vapid_private)
+
+  let query = db.from('push_subscriptions').select('id, endpoint, p256dh, auth, lang').eq('play_id', play_id)
+  if (team_id) query = query.eq('team_id', team_id)
+  const { data: subs, error: subsError } = await query
+  if (subsError) return json({ error: subsError.message }, 500)
+
+  let sent = 0
+  let failed = 0
+  const gone: string[] = []
+
+  await Promise.allSettled(
+    (subs ?? []).map(async (s) => {
+      const msg = (MESSAGES[s.lang] ?? MESSAGES.sv)(leg_number)
+      try {
+        await webpush.sendNotification(
+          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          JSON.stringify({ ...msg, url: '/play' }),
+          { TTL: 600, urgency: 'high' },
+        )
+        sent++
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode
+        if (status === 404 || status === 410) gone.push(s.id)
+        else {
+          failed++
+          console.error('push failed', status, (e as Error).message)
+        }
+      }
+    }),
+  )
+
+  // Subscriptions the browser has thrown away are removed.
+  if (gone.length) await db.from('push_subscriptions').delete().in('id', gone)
+
+  return json({ sent, failed, removed: gone.length })
+})

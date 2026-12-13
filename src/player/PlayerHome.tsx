@@ -2,9 +2,19 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatCountdown, LanguageSwitch, useI18n } from '../i18n'
+import PushCard from './PushCard'
 import { getFollowedTeam, getMyDevice, getTeamView, leavePlay, setFollowedTeam, type MyDevice, type TeamView } from './session'
 
 type TeamRow = { id: string; name: string; color: string }
+
+/** 7:05 or 1:07:05 */
+function formatElapsed(ms: number) {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = String(s % 60).padStart(2, '0')
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`
+}
 
 export default function PlayerHome() {
   const { t } = useI18n()
@@ -153,6 +163,7 @@ export default function PlayerHome() {
           <h2>{isTeam ? t('player.youreIn') : t('player.waitingStart')}</h2>
           <p>{t('player.notStarted')}</p>
         </div>
+        <PushCard />
         {followSwitch}
         <div className="teams-in-game">
           <h3>{t('player.teamsInGame')}</h3>
@@ -173,14 +184,22 @@ export default function PlayerHome() {
 
   // Clue screen
   const msLeft = leg.next_clue_at ? Date.parse(leg.next_clue_at) - (now + offset.current) : null
+  const legEnd = leg.checked_in_at ? Date.parse(leg.checked_in_at) : now + offset.current
+  const onLegMs = legEnd - Date.parse(leg.started_at)
 
   return (
     <main className="join player">
       {header}
 
-      <div className="leg-banner">
-        <span>{t('game.legOf', { n: leg.number, total: view.leg_count })}</span>
-        <strong>{t('game.whereNext')}</strong>
+      <div className="leg-row">
+        <div className="leg-banner">
+          <span>{t('game.legOf', { n: leg.number, total: view.leg_count })}</span>
+          <strong>{t('game.whereNext')}</strong>
+        </div>
+        <div className="leg-timer" aria-label={t('game.timeOnLeg')}>
+          <span>{t('game.timeOnLeg')}</span>
+          <strong>{formatElapsed(onLegMs)}</strong>
+        </div>
       </div>
 
       {leg.total_clues === 0 && <p className="join-note">{t('game.noClues')}</p>}
@@ -206,6 +225,7 @@ export default function PlayerHome() {
       </div>
 
       {isTeam && <p className="join-note">{t('game.checkInSoon')}</p>}
+      <PushCard />
 
       {followSwitch}
       {leaveButton}

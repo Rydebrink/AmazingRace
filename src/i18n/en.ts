@@ -73,6 +73,16 @@ export const en = {
   'game.nextClueIn': 'Next clue in {time}',
   'game.allClues': 'All clues revealed',
   'game.noClues': 'No clues for this leg. Ask the game master.',
+  'game.timeOnLeg': 'Time on this leg',
+  'push.offTitle': 'Get a notification when the next leg starts',
+  'push.turnOn': 'Turn on notifications',
+  'push.turningOn': 'Turning on…',
+  'push.on': 'Notifications are on for this phone.',
+  'push.denied': "Notifications are blocked for this site. Allow them in the phone's settings to get one when a leg starts.",
+  'push.homeScreenTitle': 'Want a notification when a leg starts?',
+  'push.homeScreenBody':
+    "On iPhone, add the app to your home screen first: tap Share, then 'Add to Home Screen'. Open Race Day from the home screen and join again with the game code and PIN.",
+  'push.failed': "Couldn't turn on notifications. Try again.",
   'game.checkInSoon': 'Check-in arrives in the next version of the app. For now, tell the game master when you get there.',
 
   // Admin: login and shell
@@ -229,6 +239,7 @@ export const en = {
   'live.confirmStartOne': 'Start leg {n} for {team} now?',
   'live.noMoreLegs': 'Last leg',
   'live.updatedLive': 'Updates live',
+  'live.notified': 'Notification sent to {n} phones',
 }
 
 export type Key = keyof typeof en

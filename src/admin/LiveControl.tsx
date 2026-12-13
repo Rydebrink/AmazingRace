@@ -30,6 +30,7 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
   const [now, setNow] = useState(Date.now())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
 
   const active = legs.filter((l) => !l.skipped).sort((a, b) => a.position - b.position)
   const legIds = legs.map((l) => l.id).join(',')
@@ -85,6 +86,16 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
     if (error) setError(error.message)
     await load()
     setBusy(false)
+    if (!error) {
+      // Push notifications to phones that turned them on. A failure here doesn't stop the game.
+      const { data } = await supabase.functions.invoke('notify-leg-start', {
+        body: { play_id: playId, team_id: teamId, leg_number: numberOf(leg) },
+      })
+      if (data && typeof data.sent === 'number' && data.sent > 0) {
+        setNote(t('live.notified', { n: data.sent }))
+        setTimeout(() => setNote(null), 5000)
+      }
+    }
   }
 
   async function nextClue(teamLegId: string) {
@@ -101,6 +112,7 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
         <span className="live-dot" /> <span className="muted small">{t('live.updatedLive')}</span>
       </div>
       {error && <p className="error">{error}</p>}
+      {note && <p className="ok small">{note}</p>}
 
       {teams.length === 0 ? (
         <p className="muted">{t('live.noTeams')}</p>
