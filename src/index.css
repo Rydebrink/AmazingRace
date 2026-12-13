@@ -41,7 +41,7 @@ body {
   transform: rotate(-2deg);
 }
 
-h1 {
+.join h1 {
   font-size: 40px;
   line-height: 1.05;
   margin: 8px 0 0;
@@ -59,12 +59,12 @@ h1 {
   gap: 10px;
 }
 
-label {
+.join label {
   font-weight: 600;
   font-size: 14px;
 }
 
-input {
+.join input {
   font-size: 24px;
   letter-spacing: 0.15em;
   padding: 14px 16px;
@@ -74,12 +74,12 @@ input {
   color: var(--ink);
 }
 
-input:focus {
+.join input:focus {
   outline: 3px solid var(--accent-2);
   outline-offset: 2px;
 }
 
-button {
+.join button {
   font-size: 18px;
   font-weight: 700;
   padding: 16px;
@@ -89,7 +89,7 @@ button {
   color: #fff;
 }
 
-button:disabled {
+.join button:disabled {
   opacity: 0.45;
 }
 

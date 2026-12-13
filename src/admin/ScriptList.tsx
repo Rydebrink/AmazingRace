@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { cloneScript, newScript } from './types'
+import { loadScript, saveScript } from './api'
+
+type Row = {
+  id: string
+  name: string
+  city: string | null
+  updated_at: string
+  script_legs: { count: number }[]
+}
+
+export default function ScriptList() {
+  const [rows, setRows] = useState<Row[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const navigate = useNavigate()
+
+  const refresh = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('scripts')
+      .select('id, name, city, updated_at, script_legs(count)')
+      .order('updated_at', { ascending: false })
+    if (error) setError(error.message)
+    else setRows(data as Row[])
+  }, [])
+
+  useEffect(() => {
+    refresh()
+  }, [refresh])
+
+  async function create() {
+    const s = newScript()
+    try {
+      await saveScript(s)
+      navigate(`/admin/scripts/${s.id}`)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  async function duplicate(id: string, name: string) {
+    try {
+      const copy = cloneScript(await loadScript(id), `${name} (copy)`)
+      await saveScript(copy)
+      refresh()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  async function remove(id: string, name: string) {
+    if (!window.confirm(`Delete "${name}" and all its legs? This can't be undone.`)) return
+    const { error } = await supabase.from('scripts').delete().eq('id', id)
+    if (error) setError(error.message)
+    else refresh()
+  }
+
+  return (
+    <section>
+      <div className="page-head">
+        <div>
+          <h1>Game scripts</h1>
+          <p className="muted">A script is a reusable game: its legs, locations, clues and tasks.</p>
+        </div>
+        <button className="btn primary" onClick={create}>
+          New script
+        </button>
+      </div>
+
+      {error && <p className="error">{error}</p>}
+      {rows === null && <p className="muted">Loading…</p>}
+      {rows?.length === 0 && (
+        <div className="card empty">
+          <p>No scripts yet. Create your first one to start adding legs.</p>
+        </div>
+      )}
+
+      <ul className="script-list">
+        {rows?.map((r) => (
+          <li key={r.id} className="card script-row">
+            <Link to={`/admin/scripts/${r.id}`} className="script-link">
+              <strong>{r.name}</strong>
+              <span className="muted small">
+                {r.city ? `${r.city} · ` : ''}
+                {r.script_legs[0]?.count ?? 0} leg{(r.script_legs[0]?.count ?? 0) === 1 ? '' : 's'} · edited {new Date(r.updated_at).toLocaleDateString()}
+              </span>
+            </Link>
+            <div className="row-actions">
+              <button className="btn small secondary" onClick={() => duplicate(r.id, r.name)}>
+                Duplicate
+              </button>
+              <button className="btn small danger" onClick={() => remove(r.id, r.name)}>
+                Delete
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
