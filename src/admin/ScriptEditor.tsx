@@ -3,10 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import { cloneLeg, newLeg, type Leg, type Script } from './types'
 import { loadScript, saveScript } from './api'
 import LegEditor from './LegEditor'
+import { useI18n } from '../i18n'
 
 const DEFAULT_CENTER: [number, number] = [59.3293, 18.0686] // Stockholm, until a pin exists
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 function move<T>(list: T[], from: number, to: number): T[] {
   if (to < 0 || to >= list.length) return list
@@ -17,6 +16,7 @@ function move<T>(list: T[], from: number, to: number): T[] {
 }
 
 export default function ScriptEditor() {
+  const { t } = useI18n()
   const { id } = useParams()
   const [script, setScript] = useState<Script | null>(null)
   const [openLeg, setOpenLeg] = useState<string | null>(null)
@@ -43,7 +43,7 @@ export default function ScriptEditor() {
   }, [dirty])
 
   if (error && !script) return <p className="error">{error}</p>
-  if (!script) return <p className="muted">Loading…</p>
+  if (!script) return <p className="muted">{t('common.loading')}</p>
 
   const update = (s: Script) => {
     setScript(s)
@@ -69,7 +69,7 @@ export default function ScriptEditor() {
     try {
       await saveScript(script!)
       setDirty(false)
-      setStatus('Saved')
+      setStatus(t('common.saved'))
     } catch (e) {
       setError((e as Error).message)
     }
@@ -87,33 +87,33 @@ export default function ScriptEditor() {
       <div className="page-head sticky">
         <div>
           <Link to="/admin" className="muted small">
-            ← All scripts
+            {t('scripts.all')}
           </Link>
-          <h1>{script.name || 'Untitled script'}</h1>
+          <h1>{script.name || t('scripts.untitled')}</h1>
         </div>
         <div className="save-area">
           {error && <span className="error small">{error}</span>}
           {status && !dirty && <span className="ok small">{status}</span>}
-          {dirty && <span className="muted small">Unsaved changes</span>}
+          {dirty && <span className="muted small">{t('common.unsaved')}</span>}
           <button className="btn primary" onClick={save} disabled={saving || !dirty}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('common.saving') : t('common.save')}
           </button>
         </div>
       </div>
 
       <div className="card">
-        <h2>Settings</h2>
+        <h2>{t('editor.settings')}</h2>
         <div className="grid-2">
           <label className="field">
-            <span>Script name</span>
+            <span>{t('editor.name')}</span>
             <input value={script.name} onChange={(e) => set('name', e.target.value)} />
           </label>
           <label className="field">
-            <span>City</span>
-            <input value={script.city} placeholder="e.g. Stockholm" onChange={(e) => set('city', e.target.value)} />
+            <span>{t('editor.city')}</span>
+            <input value={script.city} placeholder={t('editor.cityPh')} onChange={(e) => set('city', e.target.value)} />
           </label>
           <label className="field">
-            <span>Minutes between clues (default)</span>
+            <span>{t('editor.interval')}</span>
             <input
               type="number"
               min={1}
@@ -123,18 +123,18 @@ export default function ScriptEditor() {
             />
           </label>
           <label className="field">
-            <span>Scoring</span>
+            <span>{t('editor.scoring')}</span>
             <select
               value={script.scoring_mode}
               onChange={(e) => set('scoring_mode', e.target.value as Script['scoring_mode'])}
             >
-              <option value="placement">Placement: points by arrival order</option>
-              <option value="time">Time: total time per leg</option>
+              <option value="placement">{t('editor.placement')}</option>
+              <option value="time">{t('editor.time')}</option>
             </select>
           </label>
           {script.scoring_mode === 'placement' && (
             <label className="field">
-              <span>Points for 1st, 2nd, 3rd…</span>
+              <span>{t('editor.points')}</span>
               <input
                 defaultValue={script.placement_points.join(', ')}
                 onBlur={(e) => {
@@ -152,13 +152,13 @@ export default function ScriptEditor() {
       </div>
 
       <div className="legs-head">
-        <h2>Legs</h2>
-        <span className="muted small">{plural(script.legs.length, 'leg')}, played in this order</span>
+        <h2>{t('editor.legs')}</h2>
+        <span className="muted small">{t('editor.legsOrder', { legs: t('n.legs', { n: script.legs.length }) })}</span>
       </div>
 
       {script.legs.length === 0 && (
         <div className="card empty">
-          <p>No legs yet. Add the first location of the day.</p>
+          <p>{t('editor.noLegs')}</p>
         </div>
       )}
 
@@ -171,21 +171,22 @@ export default function ScriptEditor() {
                 <button type="button" className="leg-toggle" onClick={() => setOpenLeg(open ? null : leg.id)}>
                   <span className="leg-num">{i + 1}</span>
                   <span className="leg-title">
-                    <strong>{leg.name || 'Unnamed leg'}</strong>
+                    <strong>{leg.name || t('editor.unnamedLeg')}</strong>
                     <span className="muted small">
-                      {leg.location_name || 'No location yet'}
-                      {leg.is_social_stop ? ' · social stop' : ''} · {plural(leg.clues.filter((c) => c.text.trim()).length, 'clue')}
-                      {leg.lat == null ? ' · no pin' : ''}
+                      {leg.location_name || t('editor.noLocation')}
+                      {leg.is_social_stop ? ` · ${t('editor.socialStop')}` : ''} ·{' '}
+                      {t('n.clues', { n: leg.clues.filter((c) => c.text.trim()).length })}
+                      {leg.lat == null ? ` · ${t('editor.noPin')}` : ''}
                     </span>
                   </span>
                 </button>
                 <div className="mini-actions">
-                  <button type="button" title="Move up" onClick={() => setLegs(move(script.legs, i, i - 1))} disabled={i === 0}>
+                  <button type="button" title={t('common.moveUp')} onClick={() => setLegs(move(script.legs, i, i - 1))} disabled={i === 0}>
                     ↑
                   </button>
                   <button
                     type="button"
-                    title="Move down"
+                    title={t('common.moveDown')}
                     onClick={() => setLegs(move(script.legs, i, i + 1))}
                     disabled={i === script.legs.length - 1}
                   >
@@ -193,10 +194,10 @@ export default function ScriptEditor() {
                   </button>
                   <button
                     type="button"
-                    title="Duplicate leg"
+                    title={t('editor.duplicateLeg')}
                     onClick={() => {
                       const copy = cloneLeg(leg)
-                      copy.name = leg.name ? `${leg.name} (copy)` : ''
+                      copy.name = leg.name ? t('editor.copyLeg', { name: leg.name }) : ''
                       const legs = [...script.legs]
                       legs.splice(i + 1, 0, copy)
                       setLegs(legs)
@@ -207,9 +208,9 @@ export default function ScriptEditor() {
                   </button>
                   <button
                     type="button"
-                    title="Delete leg"
+                    title={t('editor.deleteLeg')}
                     onClick={() => {
-                      if (window.confirm(`Delete leg ${i + 1}${leg.name ? ` "${leg.name}"` : ''}?`))
+                      if (window.confirm(t('editor.confirmDeleteLeg', { n: i + 1 })))
                         setLegs(script.legs.filter((l) => l.id !== leg.id))
                     }}
                   >
@@ -231,7 +232,7 @@ export default function ScriptEditor() {
       </ol>
 
       <button className="btn secondary wide" onClick={addLeg}>
-        + Add leg
+        {t('editor.addLeg')}
       </button>
     </section>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useI18n } from '../i18n'
 
 type PlayRow = {
   id: string
@@ -14,9 +15,9 @@ type PlayRow = {
 
 type ScriptOption = { id: string; name: string }
 
-export const STATUS_LABEL = { setup: 'Setting up', live: 'Live', finished: 'Finished' } as const
 
 export default function PlayList() {
+  const { t } = useI18n()
   const [plays, setPlays] = useState<PlayRow[] | null>(null)
   const [scripts, setScripts] = useState<ScriptOption[]>([])
   const [showNew, setShowNew] = useState(false)
@@ -57,7 +58,7 @@ export default function PlayList() {
     })
     setBusy(false)
     if (error) {
-      setError(error.message.includes('duplicate') ? 'That game code is already used. Pick another.' : error.message)
+      setError(error.message.includes('duplicate') ? t('plays.codeTaken') : error.message)
       return
     }
     navigate(`/admin/plays/${data}`)
@@ -67,12 +68,12 @@ export default function PlayList() {
     <section>
       <div className="page-head">
         <div>
-          <h1>Plays</h1>
-          <p className="muted">A play is one run of a script, with its own game code and teams.</p>
+          <h1>{t('plays.title')}</h1>
+          <p className="muted">{t('plays.lead')}</p>
         </div>
         {!showNew && (
           <button className="btn primary" onClick={() => setShowNew(true)} disabled={scripts.length === 0}>
-            New play
+            {t('plays.new')}
           </button>
         )}
       </div>
@@ -81,13 +82,11 @@ export default function PlayList() {
 
       {showNew && (
         <form className="card" onSubmit={create}>
-          <h2>New play</h2>
-          <p className="muted small">
-            The play gets its own copy of the script. Changes to the play later won't change the script.
-          </p>
+          <h2>{t('plays.new')}</h2>
+          <p className="muted small">{t('plays.newHint')}</p>
           <div className="grid-2">
             <label className="field">
-              <span>Script</span>
+              <span>{t('plays.script')}</span>
               <select value={scriptId} onChange={(e) => setScriptId(e.target.value)} required>
                 {scripts.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -97,14 +96,14 @@ export default function PlayList() {
               </select>
             </label>
             <label className="field">
-              <span>Name</span>
-              <input value={name} placeholder="e.g. Midsummer race 2027" onChange={(e) => setName(e.target.value)} />
+              <span>{t('plays.name')}</span>
+              <input value={name} placeholder={t('plays.namePh')} onChange={(e) => setName(e.target.value)} />
             </label>
             <label className="field">
-              <span>Game code (optional)</span>
+              <span>{t('plays.code')}</span>
               <input
                 value={code}
-                placeholder="Leave empty for a random code"
+                placeholder={t('plays.codePh')}
                 maxLength={12}
                 onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
               />
@@ -112,23 +111,23 @@ export default function PlayList() {
           </div>
           <div className="inline-row">
             <button className="btn primary" disabled={busy || !scriptId || (code.length > 0 && code.length < 4)}>
-              {busy ? 'Creating…' : 'Create play'}
+              {busy ? t('plays.creating') : t('plays.create')}
             </button>
             <button type="button" className="btn link" onClick={() => setShowNew(false)}>
-              Cancel
+              {t('common.cancel')}
             </button>
-            {code.length > 0 && code.length < 4 && <span className="muted small">Codes need at least 4 characters.</span>}
+            {code.length > 0 && code.length < 4 && <span className="muted small">{t('plays.codeTooShort')}</span>}
           </div>
         </form>
       )}
 
-      {plays === null && <p className="muted">Loading…</p>}
+      {plays === null && <p className="muted">{t('common.loading')}</p>}
       {plays?.length === 0 && !showNew && (
         <div className="card empty">
           <p>
             {scripts.length === 0
-              ? 'Create a script first, then start a play from it.'
-              : 'No plays yet. Create one to get a game code and add teams.'}
+              ? t('plays.emptyNoScripts')
+              : t('plays.empty')}
           </p>
         </div>
       )}
@@ -138,11 +137,12 @@ export default function PlayList() {
           <li key={p.id} className="card script-row">
             <Link to={`/admin/plays/${p.id}`} className="script-link">
               <strong>
-                {p.name} <span className={`status ${p.status}`}>{STATUS_LABEL[p.status]}</span>
+                {p.name} <span className={`status ${p.status}`}>{t(`status.${p.status}`)}</span>
               </strong>
               <span className="muted small">
-                Code <span className="code">{p.game_code}</span> · {p.teams[0]?.count ?? 0} teams
-                {p.scripts ? ` · from "${p.scripts.name}"` : ''}
+                {t('plays.code_label')} <span className="code">{p.game_code}</span> ·{' '}
+                {t('n.teams', { n: p.teams[0]?.count ?? 0 })}
+                {p.scripts ? ` · ${t('plays.fromScript', { name: p.scripts.name })}` : ''}
               </span>
             </Link>
           </li>

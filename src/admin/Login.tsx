@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { LanguageSwitch, useI18n } from '../i18n'
 
 export default function Login() {
+  const { t } = useI18n()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -24,7 +26,7 @@ export default function Login() {
         options: { emailRedirectTo: `${window.location.origin}/admin` },
       })
       if (error) setError(error.message)
-      else if (!data.session) setInfo('Check your email and click the confirmation link, then sign in here.')
+      else if (!data.session) setInfo(t('login.checkEmail'))
     }
     setBusy(false)
   }
@@ -32,15 +34,18 @@ export default function Login() {
   return (
     <div className="admin-center">
       <form className="card narrow" onSubmit={submit}>
-        <span className="brand-badge">Race Day</span>
-        <h1>{mode === 'signin' ? 'Game master sign in' : 'Create game master account'}</h1>
+        <div className="top-row">
+          <span className="brand-badge">Race Day</span>
+          <LanguageSwitch />
+        </div>
+        <h1>{mode === 'signin' ? t('login.title') : t('login.createTitle')}</h1>
 
         <label className="field">
-          <span>Email</span>
+          <span>{t('login.email')}</span>
           <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="field">
-          <span>Password</span>
+          <span>{t('login.password')}</span>
           <input
             type="password"
             required
@@ -55,7 +60,7 @@ export default function Login() {
         {info && <p className="info">{info}</p>}
 
         <button className="btn primary" disabled={busy}>
-          {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+          {busy ? t('login.wait') : mode === 'signin' ? t('login.signIn') : t('login.create')}
         </button>
         {mode === 'signup' && (
           <button
@@ -67,7 +72,7 @@ export default function Login() {
               setInfo(null)
             }}
           >
-            Already have an account? Sign in
+            {t('login.haveAccount')}
           </button>
         )}
       </form>

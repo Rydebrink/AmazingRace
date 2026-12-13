@@ -1,16 +1,46 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { getFollowedTeam, getMyDevice, leavePlay, setFollowedTeam, type MyDevice } from './session'
+import { formatCountdown, LanguageSwitch, useI18n } from '../i18n'
+import { getFollowedTeam, getMyDevice, getTeamView, leavePlay, setFollowedTeam, type MyDevice, type TeamView } from './session'
 
 type TeamRow = { id: string; name: string; color: string }
 
 export default function PlayerHome() {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [device, setDevice] = useState<MyDevice | null>(null)
   const [teams, setTeams] = useState<TeamRow[]>([])
   const [follow, setFollow] = useState<string | null>(getFollowedTeam())
+  const [view, setView] = useState<TeamView | null>(null)
+  const [now, setNow] = useState(Date.now())
+  const [fresh, setFresh] = useState(false)
+  const offset = useRef(0) // server clock minus phone clock
+  const lastCount = useRef<number | null>(null)
+  const refetchingFor = useRef<string | null>(null)
 
+  const refresh = useCallback(async () => {
+    try {
+      const v = await getTeamView(follow)
+      if (!v) {
+        navigate('/', { replace: true })
+        return
+      }
+      offset.current = Date.parse(v.server_now) - Date.now()
+      const count = v.leg?.revealed_count ?? 0
+      if (lastCount.current !== null && count > lastCount.current) {
+        navigator.vibrate?.([120, 60, 120])
+        setFresh(true)
+        setTimeout(() => setFresh(false), 4000)
+      }
+      lastCount.current = count
+      setView(v)
+    } catch {
+      /* network hiccup: the next tick or live update retries */
+    }
+  }, [follow, navigate])
+
+  // Who am I, and which teams are in the game?
   useEffect(() => {
     getMyDevice().then((d) => {
       if (!d) {
@@ -27,80 +57,158 @@ export default function PlayerHome() {
     })
   }, [navigate])
 
-  if (!device) return <main className="join" />
+  // Load the view, and reload on live updates, when the phone wakes up, and every minute as a fallback.
+  useEffect(() => {
+    if (!device) return
+    lastCount.current = null
+    refresh()
+    const channel = supabase
+      .channel(`play-${device.play_id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_legs' }, () => refresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'plays', filter: `id=eq.${device.play_id}` }, () =>
+        refresh(),
+      )
+      .subscribe()
+    const onVisible = () => document.visibilityState === 'visible' && refresh()
+    document.addEventListener('visibilitychange', onVisible)
+    const poll = setInterval(refresh, 60_000)
+    return () => {
+      supabase.removeChannel(channel)
+      document.removeEventListener('visibilitychange', onVisible)
+      clearInterval(poll)
+    }
+  }, [device, refresh])
 
-  const isTeam = device.role === 'team'
-  const followed = teams.find((t) => t.id === follow) ?? null
-  const me = isTeam ? device.teams : followed
+  // Countdown tick; fetch the new clue when its time comes.
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNow(Date.now())
+      const next = view?.leg?.next_clue_at
+      if (next && Date.now() + offset.current >= Date.parse(next) && refetchingFor.current !== next) {
+        refetchingFor.current = next
+        setTimeout(refresh, 400) // a moment of slack so the server agrees it's time
+      }
+    }, 500)
+    return () => clearInterval(id)
+  }, [view, refresh])
+
+  if (!device || !view) return <main className="join" />
+
+  const isTeam = view.role === 'team'
+  const leg = view.leg
 
   async function leave() {
-    const msg = isTeam
-      ? 'Leave the game on this phone? You can join again with the game code and PIN.'
-      : 'Stop watching this game?'
-    if (!window.confirm(msg)) return
+    if (!window.confirm(isTeam ? t('player.confirmLeave') : t('player.confirmStopWatching'))) return
     await leavePlay(device!.play_id)
     navigate('/', { replace: true })
   }
 
+  const header = (
+    <>
+      <div className="top-row">
+        <div className="badge">Race Day</div>
+        <LanguageSwitch />
+      </div>
+      <p className="eyebrow">{view.play.name}</p>
+      <h1 className="team-title">
+        <span className="dot big" style={{ background: view.team.color }} />
+        {isTeam ? view.team.name : t('player.following', { name: view.team.name })}
+      </h1>
+    </>
+  )
+
+  const followSwitch = !isTeam && teams.length > 1 && (
+    <div className="follow-switch">
+      <span>{t('player.followAnother')}</span>
+      <div className="chips">
+        {teams.map((x) => (
+          <button
+            key={x.id}
+            className={`chip${x.id === view.team.id ? ' on' : ''}`}
+            onClick={() => {
+              setFollow(x.id)
+              setFollowedTeam(x.id)
+            }}
+          >
+            <span className="dot" style={{ background: x.color }} />
+            {x.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
+  const leaveButton = (
+    <button className="text-btn" onClick={leave}>
+      {isTeam ? t('player.leave') : t('player.stopWatching')}
+    </button>
+  )
+
+  // Waiting for the first leg
+  if (!leg) {
+    return (
+      <main className="join player">
+        {header}
+        <div className="wait-card">
+          <h2>{isTeam ? t('player.youreIn') : t('player.waitingStart')}</h2>
+          <p>{t('player.notStarted')}</p>
+        </div>
+        {followSwitch}
+        <div className="teams-in-game">
+          <h3>{t('player.teamsInGame')}</h3>
+          <ul>
+            {teams.map((x) => (
+              <li key={x.id}>
+                <span className="dot" style={{ background: x.color }} />
+                {x.name}
+                {isTeam && x.id === view.team.id ? <span className="you">{t('player.you')}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {leaveButton}
+      </main>
+    )
+  }
+
+  // Clue screen
+  const msLeft = leg.next_clue_at ? Date.parse(leg.next_clue_at) - (now + offset.current) : null
+
   return (
     <main className="join player">
-      <div className="badge">Race Day</div>
-      <p className="eyebrow">{device.plays?.name}</p>
+      {header}
 
-      {me ? (
-        <h1 className="team-title">
-          <span className="dot big" style={{ background: me.color }} />
-          {isTeam ? me.name : `Following ${me.name}`}
-        </h1>
-      ) : (
-        <h1>Watching</h1>
-      )}
-
-      <div className="wait-card">
-        <h2>{isTeam ? "You're in!" : 'Waiting for the start'}</h2>
-        <p>
-          The game hasn't started yet. Keep this page open. The first clue appears here as soon as the game master
-          starts the leg.
-        </p>
+      <div className="leg-banner">
+        <span>{t('game.legOf', { n: leg.number, total: view.leg_count })}</span>
+        <strong>{t('game.whereNext')}</strong>
       </div>
 
-      {!isTeam && teams.length > 1 && (
-        <div className="follow-switch">
-          <span>Follow another team:</span>
-          <div className="chips">
-            {teams.map((t) => (
-              <button
-                key={t.id}
-                className={`chip${t.id === follow ? ' on' : ''}`}
-                onClick={() => {
-                  setFollow(t.id)
-                  setFollowedTeam(t.id)
-                }}
-              >
-                <span className="dot" style={{ background: t.color }} />
-                {t.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {leg.total_clues === 0 && <p className="join-note">{t('game.noClues')}</p>}
 
-      <div className="teams-in-game">
-        <h3>Teams in this game</h3>
-        <ul>
-          {teams.map((t) => (
-            <li key={t.id}>
-              <span className="dot" style={{ background: t.color }} />
-              {t.name}
-              {isTeam && t.id === device.team_id ? <span className="you">you</span> : null}
-            </li>
-          ))}
-        </ul>
+      <ol className="clues">
+        {leg.clues.map((c, i) => (
+          <li key={c.n} className={`clue${i === 0 ? ' newest' : ''}${i === 0 && fresh ? ' fresh' : ''}`}>
+            <span className="clue-label">
+              {t('game.clue', { n: c.n })}
+              {i === 0 && leg.clues.length > 1 ? ` · ${t('game.newest')}` : ''}
+            </span>
+            <p>{c.text}</p>
+          </li>
+        ))}
+      </ol>
+
+      <div className="next-clue">
+        {msLeft !== null && msLeft > 0
+          ? t('game.nextClueIn', { time: formatCountdown(msLeft) })
+          : leg.total_clues > 0 && leg.revealed_count >= leg.total_clues
+            ? t('game.allClues')
+            : '…'}
       </div>
 
-      <button className="text-btn" onClick={leave}>
-        {isTeam ? 'Leave game on this phone' : 'Stop watching'}
-      </button>
+      {isTeam && <p className="join-note">{t('game.checkInSoon')}</p>}
+
+      {followSwitch}
+      {leaveButton}
     </main>
   )
 }

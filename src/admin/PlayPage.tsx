@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { STATUS_LABEL } from './PlayList'
+import { useI18n } from '../i18n'
+import LiveControl, { type LiveLeg } from './LiveControl'
 
 type Play = {
   id: string
@@ -17,20 +18,17 @@ type Play = {
 
 type Team = { id: string; name: string; color: string; pin: string | null; devices: number }
 
-type LegRow = {
-  id: string
-  position: number
-  name: string
+type LegRow = LiveLeg & {
   location_name: string | null
   is_social_stop: boolean
   lat: number | null
-  play_clues: { count: number }[]
 }
 
 const PALETTE = ['#e63946', '#2a9d8f', '#f4a261', '#457b9d', '#8e44ad', '#e9c46a', '#264653', '#d62d8a']
 const randomPin = () => String(Math.floor(Math.random() * 10000)).padStart(4, '0')
 
 export default function PlayPage() {
+  const { t } = useI18n()
   const { id } = useParams()
   const navigate = useNavigate()
   const [play, setPlay] = useState<Play | null>(null)
@@ -38,6 +36,7 @@ export default function PlayPage() {
   const [legs, setLegs] = useState<LegRow[]>([])
   const [error, setError] = useState<string | null>(null)
   const [savedNote, setSavedNote] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const loadTeams = useCallback(async () => {
     const { data, error } = await supabase.rpc('admin_list_teams', { p_play_id: id })
@@ -45,28 +44,38 @@ export default function PlayPage() {
     else setTeams(data as Team[])
   }, [id])
 
-  useEffect(() => {
-    if (!id) return
-    supabase
+  const loadPlay = useCallback(async () => {
+    const { data, error } = await supabase
       .from('plays')
       .select('id, name, game_code, status, clue_interval_sec, scoring_mode, placement_points, show_leaderboard, scripts(id, name)')
       .eq('id', id)
       .single()
-      .then(({ data, error }) => {
-        if (error) setError(error.message)
-        else setPlay(data as unknown as Play)
-      })
+    if (error) setError(error.message)
+    else setPlay(data as unknown as Play)
+  }, [id])
+
+  useEffect(() => {
+    if (!id) return
+    loadPlay()
     supabase
       .from('play_legs')
-      .select('id, position, name, location_name, is_social_stop, lat, play_clues(count)')
+      .select('id, position, name, skipped, clue_interval_sec, location_name, is_social_stop, lat, play_clues(count)')
       .eq('play_id', id)
       .order('position')
       .then(({ data }) => setLegs((data as unknown as LegRow[]) ?? []))
     loadTeams()
-  }, [id, loadTeams])
+    // The status changes to "live" when the first leg starts.
+    const channel = supabase
+      .channel(`play-admin-${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'plays', filter: `id=eq.${id}` }, () => loadPlay())
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [id, loadTeams, loadPlay])
 
   if (error && !play) return <p className="error">{error}</p>
-  if (!play) return <p className="muted">Loading…</p>
+  if (!play) return <p className="muted">{t('common.loading')}</p>
 
   async function savePlay(patch: Partial<Play>) {
     setError(null)
@@ -74,49 +83,49 @@ export default function PlayPage() {
     if (error) {
       setError(
         error.message.includes('duplicate')
-          ? 'That game code is already used by another play.'
+          ? t('plays.codeTaken')
           : error.message.includes('game_code')
-            ? 'Game codes need 4–12 letters or digits.'
+            ? t('plays.codeInvalid')
             : error.message,
       )
       return false
     }
     setPlay({ ...play!, ...patch })
-    setSavedNote('Saved')
+    setSavedNote(t('common.saved'))
     setTimeout(() => setSavedNote(null), 1500)
     return true
   }
 
   async function addTeam() {
-    const color = PALETTE.find((c) => !teams.some((t) => t.color === c)) ?? PALETTE[teams.length % PALETTE.length]
+    const color = PALETTE.find((c) => !teams.some((x) => x.color === c)) ?? PALETTE[teams.length % PALETTE.length]
     const { error } = await supabase
       .from('teams')
-      .insert({ play_id: play!.id, name: `Team ${teams.length + 1}`, color, pin: randomPin() })
+      .insert({ play_id: play!.id, name: t('play.newTeamName', { n: teams.length + 1 }), color, pin: randomPin() })
     if (error) setError(error.message)
     else loadTeams()
   }
 
-  async function saveTeam(t: Team, patch: Partial<Team>) {
+  async function saveTeam(team: Team, patch: Partial<Team>) {
     if (patch.pin !== undefined && !/^\d{4}$/.test(patch.pin ?? '')) {
-      setError('PINs must be exactly 4 digits.')
+      setError(t('play.pinInvalid'))
       loadTeams()
       return
     }
     setError(null)
-    const { error } = await supabase.from('teams').update(patch).eq('id', t.id)
+    const { error } = await supabase.from('teams').update(patch).eq('id', team.id)
     if (error) setError(error.message)
     loadTeams()
   }
 
-  async function removeTeam(t: Team) {
-    if (!window.confirm(`Remove ${t.name}? Phones signed in to this team will be signed out of the game.`)) return
-    const { error } = await supabase.from('teams').delete().eq('id', t.id)
+  async function removeTeam(team: Team) {
+    if (!window.confirm(t('play.confirmRemoveTeam', { name: team.name }))) return
+    const { error } = await supabase.from('teams').delete().eq('id', team.id)
     if (error) setError(error.message)
     else loadTeams()
   }
 
   async function removePlay() {
-    if (!window.confirm(`Delete the play "${play!.name}" with its teams and results? This can't be undone.`)) return
+    if (!window.confirm(t('play.confirmDelete', { name: play!.name }))) return
     const { error } = await supabase.from('plays').delete().eq('id', play!.id)
     if (error) setError(error.message)
     else navigate('/admin/plays')
@@ -129,88 +138,97 @@ export default function PlayPage() {
       <div className="page-head">
         <div>
           <Link to="/admin/plays" className="muted small">
-            ← All plays
+            {t('plays.all')}
           </Link>
           <h1>
-            {play.name} <span className={`status ${play.status}`}>{STATUS_LABEL[play.status]}</span>
+            {play.name} <span className={`status ${play.status}`}>{t(`status.${play.status}`)}</span>
           </h1>
           {play.scripts && (
             <p className="muted small">
-              Copied from <Link to={`/admin/scripts/${play.scripts.id}`}>{play.scripts.name}</Link>
+              {t('play.copiedFrom')} <Link to={`/admin/scripts/${play.scripts.id}`}>{play.scripts.name}</Link>
             </p>
           )}
         </div>
-        <div className="save-area">
-          {savedNote && <span className="ok small">{savedNote}</span>}
-        </div>
+        <div className="save-area">{savedNote && <span className="ok small">{savedNote}</span>}</div>
       </div>
 
       {error && <p className="error">{error}</p>}
 
       <div className="card join-card">
         <div>
-          <span className="muted small">Game code</span>
+          <span className="muted small">{t('play.gameCode')}</span>
           <div className="big-code">{play.game_code}</div>
         </div>
         <div className="join-link">
-          <span className="muted small">Join link for the teams</span>
+          <span className="muted small">{t('play.joinLink')}</span>
           <div className="inline-row">
             <code>{joinLink}</code>
-            <button className="btn small secondary" onClick={() => navigator.clipboard?.writeText(joinLink)}>
-              Copy
+            <button
+              className="btn small secondary"
+              onClick={() => {
+                navigator.clipboard?.writeText(joinLink)
+                setCopied(true)
+                setTimeout(() => setCopied(false), 1500)
+              }}
+            >
+              {copied ? t('common.copied') : t('common.copy')}
             </button>
           </div>
         </div>
       </div>
 
+      <LiveControl playId={play.id} legs={legs} teams={teams} defaultIntervalSec={play.clue_interval_sec} />
+
       <div className="card">
         <div className="legs-head tight">
-          <h2>Teams</h2>
-          <span className="muted small">Hand each team its PIN at the start. One phone per team.</span>
+          <h2>{t('play.teams')}</h2>
+          <span className="muted small">{t('play.teamsHint')}</span>
         </div>
-        {teams.length === 0 && <p className="muted">No teams yet.</p>}
+        {teams.length === 0 && <p className="muted">{t('play.noTeams')}</p>}
         <table className="team-table">
           {teams.length > 0 && (
             <thead>
               <tr>
-                <th>Color</th>
-                <th>Name</th>
-                <th>PIN</th>
-                <th>Phones</th>
+                <th>{t('play.color')}</th>
+                <th>{t('play.team')}</th>
+                <th>{t('play.pin')}</th>
+                <th>{t('play.phones')}</th>
                 <th />
               </tr>
             </thead>
           )}
           <tbody>
-            {teams.map((t) => (
-              <tr key={t.id}>
+            {teams.map((team) => (
+              <tr key={team.id}>
                 <td>
                   <input
                     type="color"
                     className="color-input"
-                    defaultValue={t.color}
-                    onBlur={(e) => e.target.value !== t.color && saveTeam(t, { color: e.target.value })}
+                    defaultValue={team.color}
+                    onBlur={(e) => e.target.value !== team.color && saveTeam(team, { color: e.target.value })}
                   />
                 </td>
                 <td>
                   <input
-                    defaultValue={t.name}
-                    onBlur={(e) => e.target.value.trim() && e.target.value !== t.name && saveTeam(t, { name: e.target.value.trim() })}
+                    defaultValue={team.name}
+                    onBlur={(e) =>
+                      e.target.value.trim() && e.target.value !== team.name && saveTeam(team, { name: e.target.value.trim() })
+                    }
                   />
                 </td>
                 <td>
                   <input
                     className="pin-input"
-                    defaultValue={t.pin ?? ''}
+                    defaultValue={team.pin ?? ''}
                     inputMode="numeric"
                     maxLength={4}
-                    onBlur={(e) => e.target.value !== (t.pin ?? '') && saveTeam(t, { pin: e.target.value })}
+                    onBlur={(e) => e.target.value !== (team.pin ?? '') && saveTeam(team, { pin: e.target.value })}
                   />
                 </td>
-                <td className="muted">{t.devices}</td>
+                <td className="muted">{team.devices}</td>
                 <td>
-                  <button className="btn small danger" onClick={() => removeTeam(t)}>
-                    Remove
+                  <button className="btn small danger" onClick={() => removeTeam(team)}>
+                    {t('common.remove')}
                   </button>
                 </td>
               </tr>
@@ -218,22 +236,22 @@ export default function PlayPage() {
           </tbody>
         </table>
         <button className="btn small secondary" onClick={addTeam}>
-          + Add team
+          {t('play.addTeam')}
         </button>
       </div>
 
       <div className="card">
-        <h2>Settings</h2>
+        <h2>{t('play.settings')}</h2>
         <div className="grid-2">
           <label className="field">
-            <span>Name</span>
+            <span>{t('plays.name')}</span>
             <input
               defaultValue={play.name}
               onBlur={(e) => e.target.value.trim() && e.target.value !== play.name && savePlay({ name: e.target.value.trim() })}
             />
           </label>
           <label className="field">
-            <span>Game code</span>
+            <span>{t('play.gameCode')}</span>
             <input
               defaultValue={play.game_code}
               maxLength={12}
@@ -245,7 +263,7 @@ export default function PlayPage() {
             />
           </label>
           <label className="field">
-            <span>Minutes between clues (default)</span>
+            <span>{t('editor.interval')}</span>
             <input
               type="number"
               min={1}
@@ -258,18 +276,15 @@ export default function PlayPage() {
             />
           </label>
           <label className="field">
-            <span>Scoring</span>
-            <select
-              value={play.scoring_mode}
-              onChange={(e) => savePlay({ scoring_mode: e.target.value as Play['scoring_mode'] })}
-            >
-              <option value="placement">Placement: points by arrival order</option>
-              <option value="time">Time: total time per leg</option>
+            <span>{t('editor.scoring')}</span>
+            <select value={play.scoring_mode} onChange={(e) => savePlay({ scoring_mode: e.target.value as Play['scoring_mode'] })}>
+              <option value="placement">{t('editor.placement')}</option>
+              <option value="time">{t('editor.time')}</option>
             </select>
           </label>
           {play.scoring_mode === 'placement' && (
             <label className="field">
-              <span>Points for 1st, 2nd, 3rd…</span>
+              <span>{t('editor.points')}</span>
               <input
                 defaultValue={play.placement_points.join(', ')}
                 onBlur={(e) => {
@@ -282,32 +297,28 @@ export default function PlayPage() {
             </label>
           )}
           <label className="check">
-            <input
-              type="checkbox"
-              checked={play.show_leaderboard}
-              onChange={(e) => savePlay({ show_leaderboard: e.target.checked })}
-            />
-            <span>Show the leaderboard to players during the game</span>
+            <input type="checkbox" checked={play.show_leaderboard} onChange={(e) => savePlay({ show_leaderboard: e.target.checked })} />
+            <span>{t('play.showLeaderboard')}</span>
           </label>
         </div>
       </div>
 
       <div className="card">
         <div className="legs-head tight">
-          <h2>Legs in this play</h2>
-          <span className="muted small">Editing a play's legs comes with live control. For now, edit the script before creating the play.</span>
+          <h2>{t('play.legsTitle')}</h2>
+          <span className="muted small">{t('play.legsHint')}</span>
         </div>
         <ol className="plain-legs">
           {legs.map((l) => (
             <li key={l.id}>
               <span className="leg-num small-num">{l.position}</span>
               <span>
-                <strong>{l.name || 'Unnamed leg'}</strong>
+                <strong>{l.name || t('editor.unnamedLeg')}</strong>
                 <span className="muted small">
                   {' '}
-                  · {l.location_name || 'no location'}
-                  {l.is_social_stop ? ' · social stop' : ''} · {l.play_clues[0]?.count ?? 0} clue{(l.play_clues[0]?.count ?? 0) === 1 ? '' : 's'}
-                  {l.lat == null ? ' · no pin!' : ''}
+                  · {l.location_name || t('play.noLocation')}
+                  {l.is_social_stop ? ` · ${t('editor.socialStop')}` : ''} · {t('n.clues', { n: l.play_clues[0]?.count ?? 0 })}
+                  {l.lat == null ? ` · ${t('play.noPinWarn')}` : ''}
                 </span>
               </span>
             </li>
@@ -316,7 +327,7 @@ export default function PlayPage() {
       </div>
 
       <button className="btn danger" onClick={removePlay}>
-        Delete play
+        {t('play.deletePlay')}
       </button>
     </section>
   )

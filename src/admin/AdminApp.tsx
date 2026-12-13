@@ -8,8 +8,10 @@ import ScriptEditor from './ScriptEditor'
 import PlayList from './PlayList'
 import PlayPage from './PlayPage'
 import './admin.css'
+import { LanguageSwitch, useI18n } from '../i18n'
 
 export default function AdminApp() {
+  const { t } = useI18n()
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
 
@@ -33,7 +35,7 @@ export default function AdminApp() {
   }, [session])
 
   if (session === undefined || (session && isAdmin === null)) {
-    return <div className="admin-center">Loading…</div>
+    return <div className="admin-center">{t('common.loading')}</div>
   }
 
   if (!session) return <Login />
@@ -42,14 +44,11 @@ export default function AdminApp() {
     return (
       <div className="admin-center">
         <div className="card narrow">
-          <h1>Almost there</h1>
-          <p>
-            You're signed in as <strong>{session.user.email}</strong>, but this account isn't a
-            game master yet.
-          </p>
-          <p className="muted">Ask Claude to make this account the game master, then reload the page.</p>
+          <h1>{t('admin.notAdminTitle')}</h1>
+          <p>{t('admin.notAdminBody', { email: session.user.email ?? '' })}</p>
+          <p className="muted">{t('admin.notAdminHint')}</p>
           <button className="btn secondary" onClick={() => supabase.auth.signOut()}>
-            Sign out
+            {t('common.signOut')}
           </button>
         </div>
       </div>
@@ -60,18 +59,19 @@ export default function AdminApp() {
     <div className="admin">
       <header className="admin-header">
         <Link to="/admin" className="brand">
-          <span className="brand-badge">Race Day</span> Game master
+          <span className="brand-badge">Race Day</span> {t('admin.gameMaster')}
         </Link>
         <nav className="admin-nav">
           <NavLink to="/admin" end>
-            Scripts
+            {t('nav.scripts')}
           </NavLink>
-          <NavLink to="/admin/plays">Plays</NavLink>
+          <NavLink to="/admin/plays">{t('nav.plays')}</NavLink>
         </nav>
         <div className="header-right">
+          <LanguageSwitch className="dark" />
           <span className="muted small">{session.user.email}</span>
           <button className="btn link" onClick={() => supabase.auth.signOut()}>
-            Sign out
+            {t('common.signOut')}
           </button>
         </div>
       </header>

@@ -245,3 +245,138 @@ body {
 .join .chip.on {
   border-color: var(--ink);
 }
+
+/* Language switch */
+.top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.lang-switch {
+  display: flex;
+  gap: 2px;
+  background: rgba(20, 33, 61, 0.06);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.lang-switch button,
+.join .lang-switch button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.lang-switch button.on,
+.join .lang-switch button.on {
+  background: #fff;
+  color: var(--ink);
+}
+
+.lang-switch.dark {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.lang-switch.dark button {
+  color: #c9cede;
+}
+
+.lang-switch.dark button.on {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+/* Clue screen */
+.leg-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.leg-banner span {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.leg-banner strong {
+  font-size: 26px;
+}
+
+.clues {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.clue {
+  background: #fff;
+  border: 1px solid #eadfca;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.clue p {
+  margin: 4px 0 0;
+  font-size: 17px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.clue.newest {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.clue.newest p {
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.clue.fresh {
+  animation: pop 0.6s ease-out 2;
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.03); box-shadow: 0 0 0 6px rgba(230, 57, 70, 0.35); }
+  100% { transform: scale(1); }
+}
+
+.clue-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.clue.newest .clue-label {
+  color: var(--accent-2);
+}
+
+.next-clue {
+  text-align: center;
+  font-weight: 700;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  padding: 12px;
+  border: 2px dashed #e2d3b5;
+  border-radius: 12px;
+  color: var(--ink);
+}

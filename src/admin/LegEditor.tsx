@@ -1,6 +1,7 @@
 import type { Clue, Leg } from './types'
 import { newClue } from './types'
 import LocationPicker from './LocationPicker'
+import { useI18n } from '../i18n'
 
 type Props = {
   leg: Leg
@@ -18,6 +19,7 @@ function move<T>(list: T[], from: number, to: number): T[] {
 }
 
 export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onChange }: Props) {
+  const { t } = useI18n()
   const set = <K extends keyof Leg>(key: K, value: Leg[K]) => onChange({ ...leg, [key]: value })
   const setClue = (i: number, c: Clue) => set('clues', leg.clues.map((x, j) => (j === i ? c : x)))
 
@@ -25,28 +27,28 @@ export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onC
     <div className="leg-editor">
       <div className="grid-2">
         <label className="field">
-          <span>Leg name</span>
-          <input value={leg.name} placeholder="e.g. The pub quiz" onChange={(e) => set('name', e.target.value)} />
+          <span>{t('leg.name')}</span>
+          <input value={leg.name} placeholder={t('leg.namePh')} onChange={(e) => set('name', e.target.value)} />
         </label>
         <label className="check">
           <input type="checkbox" checked={leg.is_social_stop} onChange={(e) => set('is_social_stop', e.target.checked)} />
-          <span>Social stop (everyone meets up here)</span>
+          <span>{t('leg.social')}</span>
         </label>
       </div>
 
-      <h3>Location</h3>
-      <p className="muted small">Players never see the location name, address or pin. Only the clues.</p>
+      <h3>{t('leg.location')}</h3>
+      <p className="muted small">{t('leg.locationHint')}</p>
       <div className="grid-2">
         <label className="field">
-          <span>Location name</span>
+          <span>{t('leg.locationName')}</span>
           <input
             value={leg.location_name}
-            placeholder="e.g. Kvarnen"
+            placeholder={t('leg.locationNamePh')}
             onChange={(e) => set('location_name', e.target.value)}
           />
         </label>
         <label className="field">
-          <span>Check-in radius (meters)</span>
+          <span>{t('leg.radius')}</span>
           <input
             type="number"
             min={10}
@@ -58,7 +60,7 @@ export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onC
         </label>
       </div>
       <label className="field">
-        <span>Address</span>
+        <span>{t('leg.address')}</span>
         <input value={leg.address} onChange={(e) => set('address', e.target.value)} />
       </label>
       <LocationPicker
@@ -71,10 +73,9 @@ export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onC
         }
       />
 
-      <h3>Clues</h3>
+      <h3>{t('leg.clues')}</h3>
       <p className="muted small">
-        Clue 1 shows when the leg starts. The next one appears every{' '}
-        {Math.round((leg.clue_interval_sec ?? defaultIntervalSec) / 60)} minutes. Go from hard to easy.
+        {t('leg.cluesHint', { min: Math.round((leg.clue_interval_sec ?? defaultIntervalSec) / 60) })}
       </p>
       <ol className="clue-list">
         {leg.clues.map((c, i) => (
@@ -82,22 +83,22 @@ export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onC
             <textarea
               rows={2}
               value={c.text}
-              placeholder={i === 0 ? 'The hardest clue' : 'An easier clue'}
+              placeholder={i === 0 ? t('leg.cluePhFirst') : t('leg.cluePh')}
               onChange={(e) => setClue(i, { ...c, text: e.target.value })}
             />
             <div className="mini-actions">
-              <button type="button" title="Move up" onClick={() => set('clues', move(leg.clues, i, i - 1))} disabled={i === 0}>
+              <button type="button" title={t('common.moveUp')} onClick={() => set('clues', move(leg.clues, i, i - 1))} disabled={i === 0}>
                 ↑
               </button>
               <button
                 type="button"
-                title="Move down"
+                title={t('common.moveDown')}
                 onClick={() => set('clues', move(leg.clues, i, i + 1))}
                 disabled={i === leg.clues.length - 1}
               >
                 ↓
               </button>
-              <button type="button" title="Remove clue" onClick={() => set('clues', leg.clues.filter((_, j) => j !== i))}>
+              <button type="button" title={t('leg.removeClue')} onClick={() => set('clues', leg.clues.filter((_, j) => j !== i))}>
                 ✕
               </button>
             </div>
@@ -106,10 +107,10 @@ export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onC
       </ol>
       <div className="inline-row">
         <button type="button" className="btn small secondary" onClick={() => set('clues', [...leg.clues, newClue()])}>
-          Add clue
+          {t('leg.addClue')}
         </button>
         <label className="field inline">
-          <span>Minutes between clues</span>
+          <span>{t('leg.interval')}</span>
           <input
             type="number"
             min={1}
@@ -121,15 +122,15 @@ export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onC
         </label>
       </div>
 
-      <h3>Task</h3>
-      <p className="muted small">Shown to the team when they check in.</p>
+      <h3>{t('leg.task')}</h3>
+      <p className="muted small">{t('leg.taskHint')}</p>
       <div className="grid-2">
         <label className="field">
-          <span>Task title</span>
-          <input value={leg.task_title} placeholder="e.g. Pub quiz" onChange={(e) => set('task_title', e.target.value)} />
+          <span>{t('leg.taskTitle')}</span>
+          <input value={leg.task_title} placeholder={t('leg.taskTitlePh')} onChange={(e) => set('task_title', e.target.value)} />
         </label>
         <label className="field">
-          <span>Bonus points available</span>
+          <span>{t('leg.bonus')}</span>
           <input
             type="number"
             min={0}
@@ -139,11 +140,11 @@ export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onC
         </label>
       </div>
       <label className="field">
-        <span>Instructions</span>
+        <span>{t('leg.instructions')}</span>
         <textarea
           rows={4}
           value={leg.task_body}
-          placeholder="What the team has to do here"
+          placeholder={t('leg.instructionsPh')}
           onChange={(e) => set('task_body', e.target.value)}
         />
       </label>

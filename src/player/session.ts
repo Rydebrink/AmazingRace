@@ -44,19 +44,32 @@ export async function findPlay(code: string): Promise<FoundPlay | null> {
   return (data as FoundPlay) ?? null
 }
 
+/** error is a code (no_game, wrong_pin, team_not_in_game, locked, signups_off, generic). */
 type JoinResult = { ok: boolean; error?: string }
 
+export function errorCode(message: string) {
+  return /signup|sign.?up|anonymous/i.test(message) ? 'signups_off' : 'generic'
+}
+
 export async function joinTeam(code: string, teamId: string, pin: string): Promise<JoinResult> {
-  await ensureSignedIn()
+  try {
+    await ensureSignedIn()
+  } catch (e) {
+    return { ok: false, error: errorCode((e as Error).message) }
+  }
   const { data, error } = await supabase.rpc('join_team', { p_code: code, p_team_id: teamId, p_pin: pin })
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: errorCode(error.message) }
   return data as JoinResult
 }
 
 export async function joinSpectator(code: string): Promise<JoinResult> {
-  await ensureSignedIn()
+  try {
+    await ensureSignedIn()
+  } catch (e) {
+    return { ok: false, error: errorCode((e as Error).message) }
+  }
   const { data, error } = await supabase.rpc('join_spectator', { p_code: code })
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: errorCode(error.message) }
   return data as JoinResult
 }
 
@@ -78,4 +91,31 @@ export const setFollowedTeam = (id: string) => {
   } catch {
     /* ignore */
   }
+}
+
+export type TeamView = {
+  server_now: string
+  role: 'team' | 'spectator'
+  play: { id: string; name: string; status: 'setup' | 'live' | 'finished'; show_leaderboard: boolean }
+  team: { id: string; name: string; color: string }
+  leg_count: number
+  leg: null | {
+    team_leg_id: string
+    number: number
+    name: string
+    started_at: string
+    checked_in_at: string | null
+    finished_at: string | null
+    total_clues: number
+    revealed_count: number
+    next_clue_at: string | null
+    clues: { n: number; text: string; image: string | null }[]
+    task: null | { title: string | null; body: string | null; image: string | null; bonus: number }
+  }
+}
+
+export async function getTeamView(followTeamId: string | null): Promise<TeamView | null> {
+  const { data, error } = await supabase.rpc('get_team_view', { p_follow_team_id: followTeamId })
+  if (error) throw error
+  return data as TeamView | null
 }

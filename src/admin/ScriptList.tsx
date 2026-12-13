@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { cloneScript, newScript } from './types'
 import { loadScript, saveScript } from './api'
+import { useI18n } from '../i18n'
 
 type Row = {
   id: string
@@ -13,6 +14,7 @@ type Row = {
 }
 
 export default function ScriptList() {
+  const { t, lang } = useI18n()
   const [rows, setRows] = useState<Row[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
@@ -31,7 +33,7 @@ export default function ScriptList() {
   }, [refresh])
 
   async function create() {
-    const s = newScript()
+    const s = { ...newScript(), name: t('scripts.newName') }
     try {
       await saveScript(s)
       navigate(`/admin/scripts/${s.id}`)
@@ -42,7 +44,7 @@ export default function ScriptList() {
 
   async function duplicate(id: string, name: string) {
     try {
-      const copy = cloneScript(await loadScript(id), `${name} (copy)`)
+      const copy = cloneScript(await loadScript(id), t('scripts.copyName', { name }))
       await saveScript(copy)
       refresh()
     } catch (e) {
@@ -51,7 +53,7 @@ export default function ScriptList() {
   }
 
   async function remove(id: string, name: string) {
-    if (!window.confirm(`Delete "${name}" and all its legs? This can't be undone.`)) return
+    if (!window.confirm(t('scripts.confirmDelete', { name }))) return
     const { error } = await supabase.from('scripts').delete().eq('id', id)
     if (error) setError(error.message)
     else refresh()
@@ -61,19 +63,19 @@ export default function ScriptList() {
     <section>
       <div className="page-head">
         <div>
-          <h1>Game scripts</h1>
-          <p className="muted">A script is a reusable game: its legs, locations, clues and tasks.</p>
+          <h1>{t('scripts.title')}</h1>
+          <p className="muted">{t('scripts.lead')}</p>
         </div>
         <button className="btn primary" onClick={create}>
-          New script
+          {t('scripts.new')}
         </button>
       </div>
 
       {error && <p className="error">{error}</p>}
-      {rows === null && <p className="muted">Loading…</p>}
+      {rows === null && <p className="muted">{t('common.loading')}</p>}
       {rows?.length === 0 && (
         <div className="card empty">
-          <p>No scripts yet. Create your first one to start adding legs.</p>
+          <p>{t('scripts.empty')}</p>
         </div>
       )}
 
@@ -84,15 +86,16 @@ export default function ScriptList() {
               <strong>{r.name}</strong>
               <span className="muted small">
                 {r.city ? `${r.city} · ` : ''}
-                {r.script_legs[0]?.count ?? 0} leg{(r.script_legs[0]?.count ?? 0) === 1 ? '' : 's'} · edited {new Date(r.updated_at).toLocaleDateString()}
+                {t('n.legs', { n: r.script_legs[0]?.count ?? 0 })} ·{' '}
+                {t('scripts.edited', { date: new Date(r.updated_at).toLocaleDateString(lang) })}
               </span>
             </Link>
             <div className="row-actions">
               <button className="btn small secondary" onClick={() => duplicate(r.id, r.name)}>
-                Duplicate
+                {t('common.duplicate')}
               </button>
               <button className="btn small danger" onClick={() => remove(r.id, r.name)}>
-                Delete
+                {t('common.delete')}
               </button>
             </div>
           </li>

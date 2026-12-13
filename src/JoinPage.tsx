@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { findPlay, getMyDevice, joinSpectator, joinTeam, setFollowedTeam, type FoundPlay } from './player/session'
+import { LanguageSwitch, useI18n } from './i18n'
+import type { Key } from './i18n/en'
+import { errorCode, findPlay, getMyDevice, joinSpectator, joinTeam, setFollowedTeam, type FoundPlay } from './player/session'
 
 type Step = 'code' | 'pick' | 'pin' | 'follow'
 
 export default function JoinPage() {
+  const { t } = useI18n()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [checking, setChecking] = useState(true)
@@ -15,6 +18,12 @@ export default function JoinPage() {
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const errText = (c?: string) => {
+    const key = `join.err.${c ?? 'generic'}` as Key
+    const text = t(key)
+    return text === key ? t('join.err.generic') : text
+  }
 
   // A phone that has already joined goes straight back into the game.
   useEffect(() => {
@@ -32,18 +41,13 @@ export default function JoinPage() {
     setError(null)
     try {
       const found = await findPlay(code)
-      if (!found) setError('No game with that code. Check it with your game master.')
+      if (!found) setError(errText('no_game'))
       else {
         setPlay(found)
         setStep('pick')
       }
     } catch (err) {
-      const msg = (err as Error).message
-      setError(
-        /signup|sign.?up|anonymous/i.test(msg)
-          ? "Joining is switched off right now. Tell the game master (anonymous sign-ins are disabled)."
-          : msg,
-      )
+      setError(errText(errorCode((err as Error).message)))
     }
     setBusy(false)
   }
@@ -57,7 +61,7 @@ export default function JoinPage() {
     setBusy(false)
     if (res.ok) navigate('/play', { replace: true })
     else {
-      setError(res.error ?? 'Could not join.')
+      setError(errText(res.error))
       setPin('')
     }
   }
@@ -70,36 +74,39 @@ export default function JoinPage() {
     if (res.ok) {
       setFollowedTeam(followId)
       navigate('/play', { replace: true })
-    } else setError(res.error ?? 'Could not join.')
+    } else setError(errText(res.error))
   }
 
   if (checking) return <main className="join" />
 
-  const team = play?.teams.find((t) => t.id === teamId)
+  const team = play?.teams.find((x) => x.id === teamId)
 
   return (
     <main className="join">
-      <div className="badge">Race Day</div>
+      <div className="top-row">
+        <div className="badge">Race Day</div>
+        <LanguageSwitch />
+      </div>
 
       {step === 'code' && (
         <>
-          <h1>Ready, set, go.</h1>
-          <p className="lead">Enter the game code from your game master.</p>
+          <h1>{t('join.title')}</h1>
+          <p className="lead">{t('join.lead')}</p>
           <form className="join-form" onSubmit={lookUp}>
-            <label htmlFor="code">Game code</label>
+            <label htmlFor="code">{t('join.codeLabel')}</label>
             <input
               id="code"
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
               maxLength={12}
-              placeholder="e.g. 899JY6"
+              placeholder={t('join.codePlaceholder')}
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
             />
             {error && <p className="join-error">{error}</p>}
             <button type="submit" disabled={busy || code.length < 4}>
-              {busy ? 'Looking…' : 'Find game'}
+              {busy ? t('join.finding') : t('join.find')}
             </button>
           </form>
         </>
@@ -108,33 +115,33 @@ export default function JoinPage() {
       {step === 'pick' && play && (
         <>
           <h1>{play.name}</h1>
-          <p className="lead">Which team are you?</p>
-          {play.teams.length === 0 && <p className="join-note">No teams yet. Ask the game master to add them.</p>}
+          <p className="lead">{t('join.whichTeam')}</p>
+          {play.teams.length === 0 && <p className="join-note">{t('join.noTeams')}</p>}
           <div className="team-picks">
-            {play.teams.map((t) => (
+            {play.teams.map((x) => (
               <button
-                key={t.id}
+                key={x.id}
                 className="team-pick"
-                style={{ borderColor: t.color }}
+                style={{ borderColor: x.color }}
                 onClick={() => {
-                  setTeamId(t.id)
+                  setTeamId(x.id)
                   setPin('')
                   setError(null)
                   setStep('pin')
                 }}
               >
-                <span className="dot" style={{ background: t.color }} />
-                {t.name}
+                <span className="dot" style={{ background: x.color }} />
+                {x.name}
               </button>
             ))}
           </div>
           {play.teams.length > 0 && (
             <button className="text-btn" onClick={() => setStep('follow')}>
-              Not playing? Just watch
+              {t('join.justWatch')}
             </button>
           )}
           <button className="text-btn" onClick={() => setStep('code')}>
-            ← Other game code
+            {t('join.otherCode')}
           </button>
         </>
       )}
@@ -144,9 +151,9 @@ export default function JoinPage() {
           <h1>
             <span className="dot big" style={{ background: team.color }} /> {team.name}
           </h1>
-          <p className="lead">Enter your team's PIN. The game master has it.</p>
+          <p className="lead">{t('join.pinLead')}</p>
           <form className="join-form" onSubmit={submitPin}>
-            <label htmlFor="pin">Team PIN</label>
+            <label htmlFor="pin">{t('join.pinLabel')}</label>
             <input
               id="pin"
               inputMode="numeric"
@@ -159,30 +166,30 @@ export default function JoinPage() {
             />
             {error && <p className="join-error">{error}</p>}
             <button type="submit" disabled={busy || pin.length !== 4}>
-              {busy ? 'Joining…' : 'Join team'}
+              {busy ? t('join.joining') : t('join.joinTeam')}
             </button>
           </form>
           <button className="text-btn" onClick={() => setStep('pick')}>
-            ← Pick another team
+            {t('join.pickAnother')}
           </button>
         </>
       )}
 
       {step === 'follow' && play && (
         <>
-          <h1>Watch the race</h1>
-          <p className="lead">Pick a team to follow. You'll see their clues, but you can't check in.</p>
+          <h1>{t('join.watchTitle')}</h1>
+          <p className="lead">{t('join.watchLead')}</p>
           {error && <p className="join-error">{error}</p>}
           <div className="team-picks">
-            {play.teams.map((t) => (
-              <button key={t.id} className="team-pick" style={{ borderColor: t.color }} disabled={busy} onClick={() => watch(t.id)}>
-                <span className="dot" style={{ background: t.color }} />
-                Follow {t.name}
+            {play.teams.map((x) => (
+              <button key={x.id} className="team-pick" style={{ borderColor: x.color }} disabled={busy} onClick={() => watch(x.id)}>
+                <span className="dot" style={{ background: x.color }} />
+                {t('join.follow', { name: x.name })}
               </button>
             ))}
           </div>
           <button className="text-btn" onClick={() => setStep('pick')}>
-            ← Back
+            {t('common.back')}
           </button>
         </>
       )}

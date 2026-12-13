@@ -619,3 +619,67 @@
     display: none;
   }
 }
+
+/* Live control */
+.card.live {
+  border: 2px solid var(--ink);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2e7d32;
+  display: inline-block;
+  animation: blink 2s infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0.3; }
+}
+
+.btn.big-start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 17px;
+  padding: 14px 22px;
+  margin-bottom: 16px;
+}
+
+.btn.big-start .sub {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.team-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.team-status {
+  border: 1px solid #e4e0d6;
+  border-left: 6px solid;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ts-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  align-items: center;
+}

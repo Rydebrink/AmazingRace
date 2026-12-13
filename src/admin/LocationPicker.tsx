@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Circle, CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
+import { useI18n } from '../i18n'
 
 type Props = {
   lat: number | null
@@ -28,6 +29,7 @@ function FollowPin({ lat, lng }: { lat: number | null; lng: number | null }) {
 }
 
 export default function LocationPicker({ lat, lng, radius, fallback, onPick }: Props) {
+  const { t, lang } = useI18n()
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<SearchHit[]>([])
   const [searching, setSearching] = useState(false)
@@ -41,12 +43,12 @@ export default function LocationPicker({ lat, lng, radius, fallback, onPick }: P
     setSearchError(null)
     try {
       const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(query)}`
-      const res = await fetch(url, { headers: { 'Accept-Language': 'en' } })
+      const res = await fetch(url, { headers: { 'Accept-Language': lang } })
       const data = (await res.json()) as SearchHit[]
       setHits(data)
-      if (data.length === 0) setSearchError('No places found. Try another name, or click the map.')
+      if (data.length === 0) setSearchError(t('map.noHits'))
     } catch {
-      setSearchError('Search failed. Click the map to place the pin instead.')
+      setSearchError(t('map.searchFailed'))
     }
     setSearching(false)
   }
@@ -54,7 +56,7 @@ export default function LocationPicker({ lat, lng, radius, fallback, onPick }: P
   function useMyLocation() {
     navigator.geolocation?.getCurrentPosition(
       (pos) => onPick(pos.coords.latitude, pos.coords.longitude),
-      () => setSearchError("Couldn't get your location."),
+      () => setSearchError(t('map.noGeo')),
       { enableHighAccuracy: true, timeout: 10000 },
     )
   }
@@ -63,7 +65,7 @@ export default function LocationPicker({ lat, lng, radius, fallback, onPick }: P
     <div className="location-picker">
       <div className="search-row">
         <input
-          placeholder="Search for a place or address"
+          placeholder={t('map.searchPh')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -74,10 +76,10 @@ export default function LocationPicker({ lat, lng, radius, fallback, onPick }: P
           }}
         />
         <button type="button" className="btn small secondary" onClick={search} disabled={searching}>
-          {searching ? 'Searching…' : 'Search'}
+          {searching ? t('map.searching') : t('map.search')}
         </button>
         <button type="button" className="btn small secondary" onClick={useMyLocation}>
-          Use my location
+          {t('map.myLocation')}
         </button>
       </div>
       {searchError && <p className="error small">{searchError}</p>}
@@ -115,8 +117,8 @@ export default function LocationPicker({ lat, lng, radius, fallback, onPick }: P
       </MapContainer>
       <p className="muted small">
         {hasPin
-          ? `Pin at ${lat.toFixed(5)}, ${lng.toFixed(5)}. Click the map to move it. The red circle is the check-in area.`
-          : 'Click the map to place the check-in pin.'}
+          ? t('map.pinAt', { lat: lat.toFixed(5), lng: lng.toFixed(5) })
+          : t('map.clickToPlace')}
       </p>
     </div>
   )
