@@ -57,6 +57,7 @@ export default function Login() {
         <button className="btn primary" disabled={busy}>
           {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
         </button>
+        {mode === 'signup' && (
         <button
           type="button"
           className="btn link"
@@ -66,8 +67,9 @@ export default function Login() {
             setInfo(null)
           }}
         >
-          {mode === 'signin' ? 'No account yet? Create one' : 'Already have an account? Sign in'}
+          Already have an account? Sign in
         </button>
+        )}
       </form>
     </div>
   )

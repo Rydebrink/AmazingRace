@@ -38,7 +38,12 @@ export default function JoinPage() {
         setStep('pick')
       }
     } catch (err) {
-      setError((err as Error).message)
+      const msg = (err as Error).message
+      setError(
+        /signup|sign.?up|anonymous/i.test(msg)
+          ? "Joining is switched off right now. Tell the game master (anonymous sign-ins are disabled)."
+          : msg,
+      )
     }
     setBusy(false)
   }
