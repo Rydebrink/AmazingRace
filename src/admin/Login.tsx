@@ -58,17 +58,17 @@ export default function Login() {
           {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
         </button>
         {mode === 'signup' && (
-        <button
-          type="button"
-          className="btn link"
-          onClick={() => {
-            setMode(mode === 'signin' ? 'signup' : 'signin')
-            setError(null)
-            setInfo(null)
-          }}
-        >
-          Already have an account? Sign in
-        </button>
+          <button
+            type="button"
+            className="btn link"
+            onClick={() => {
+              setMode('signin')
+              setError(null)
+              setInfo(null)
+            }}
+          >
+            Already have an account? Sign in
+          </button>
         )}
       </form>
     </div>
