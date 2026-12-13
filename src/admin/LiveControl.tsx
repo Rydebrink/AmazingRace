@@ -19,14 +19,19 @@ type TeamLeg = {
   started_at: string | null
   extra_clues: number
   checked_in_at: string | null
+  check_in_method: 'gps' | 'manual' | null
+  placement: number | null
   finished_at: string | null
 }
+
+type Attempt = { team_id: string; data: { team_leg_id: string; distance_m: number; accuracy_m: number; ok: boolean } }
 
 type Props = { playId: string; legs: LiveLeg[]; teams: LiveTeam[]; defaultIntervalSec: number }
 
 export default function LiveControl({ playId, legs, teams, defaultIntervalSec }: Props) {
   const { t, lang } = useI18n()
   const [rows, setRows] = useState<TeamLeg[]>([])
+  const [attempts, setAttempts] = useState<Attempt[]>([])
   const [now, setNow] = useState(Date.now())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -39,11 +44,19 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
     if (!legIds) return
     const { data, error } = await supabase
       .from('team_legs')
-      .select('id, team_id, play_leg_id, started_at, extra_clues, checked_in_at, finished_at')
+      .select('id, team_id, play_leg_id, started_at, extra_clues, checked_in_at, check_in_method, placement, finished_at')
       .in('play_leg_id', legIds.split(','))
     if (error) setError(error.message)
     else setRows(data as TeamLeg[])
-  }, [legIds])
+    const { data: ev } = await supabase
+      .from('events')
+      .select('team_id, data')
+      .eq('play_id', playId)
+      .eq('type', 'checkin_attempt')
+      .order('created_at', { ascending: false })
+      .limit(100)
+    setAttempts((ev as Attempt[]) ?? [])
+  }, [legIds, playId])
 
   useEffect(() => {
     load()
@@ -52,9 +65,11 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
       .on('postgres_changes', { event: '*', schema: 'public', table: 'team_legs' }, () => load())
       .subscribe()
     const tick = setInterval(() => setNow(Date.now()), 1000)
+    const poll = setInterval(load, 15000) // failed check-in attempts don't change team_legs
     return () => {
       supabase.removeChannel(channel)
       clearInterval(tick)
+      clearInterval(poll)
     }
   }, [playId, load])
 
@@ -96,6 +111,22 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
         setTimeout(() => setNote(null), 5000)
       }
     }
+  }
+
+  async function checkIn(teamLegId: string, team: string) {
+    if (!window.confirm(t('live.confirmCheckIn', { team }))) return
+    setError(null)
+    const { error } = await supabase.rpc('admin_check_in', { p_team_leg_id: teamLegId })
+    if (error) setError(error.message)
+    load()
+  }
+
+  async function undoCheckIn(teamLegId: string, team: string) {
+    if (!window.confirm(t('live.confirmUndo', { team }))) return
+    setError(null)
+    const { error } = await supabase.rpc('admin_undo_check_in', { p_team_leg_id: teamLegId })
+    if (error) setError(error.message)
+    load()
   }
 
   async function nextClue(teamLegId: string) {
@@ -146,9 +177,15 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
             const revealed = Math.min(total, base + cur.row.extra_clues)
             line1 = t('live.onLeg', { n: numberOf(cur.leg), name: cur.leg.name || '' })
             if (cur.row.checked_in_at) {
-              line2 = t('live.checkedIn', {
-                time: new Date(cur.row.checked_in_at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }),
-              })
+              line2 = [
+                cur.row.placement ? t('live.placement', { n: cur.row.placement }) : '',
+                t('live.checkedIn', {
+                  time: new Date(cur.row.checked_in_at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }),
+                }),
+                cur.row.check_in_method === 'manual' ? t('live.byHand') : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')
             } else {
               const nextIn = Date.parse(cur.row.started_at!) + base * step - now
               line2 = `${t('live.clueOf', { r: revealed, t: total })} · ${
@@ -157,15 +194,32 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec }:
               canNextClue = revealed < total
             }
           }
+          const lastTry =
+            cur && !cur.row.checked_in_at ? attempts.find((a) => a.data.team_leg_id === cur.row.id && !a.data.ok) : undefined
           return (
-            <div key={tm.id} className="team-status" style={{ borderLeftColor: tm.color }}>
+            <div key={tm.id} className={`team-status${cur?.row.checked_in_at ? ' arrived' : ''}`} style={{ borderLeftColor: tm.color }}>
               <div className="ts-head">
                 <span className="dot" style={{ background: tm.color }} />
                 <strong>{tm.name}</strong>
               </div>
               <div className="ts-line">{line1}</div>
               {line2 && <div className="ts-line muted small">{line2}</div>}
+              {lastTry && (
+                <div className="ts-line small warn">
+                  {t('live.lastAttempt', { m: lastTry.data.distance_m, acc: lastTry.data.accuracy_m })}
+                </div>
+              )}
               <div className="ts-actions">
+                {cur && !cur.row.checked_in_at && (
+                  <button className="btn small primary" onClick={() => checkIn(cur.row.id, tm.name)}>
+                    {t('live.checkInManually')}
+                  </button>
+                )}
+                {cur?.row.checked_in_at && (
+                  <button className="btn small link" onClick={() => undoCheckIn(cur.row.id, tm.name)}>
+                    {t('live.undoCheckIn')}
+                  </button>
+                )}
                 {canNextClue && cur && (
                   <button className="btn small secondary" onClick={() => nextClue(cur.row.id)}>
                     {t('live.nextClueNow')}

@@ -440,3 +440,80 @@ body {
   font-weight: 600;
   margin: 8px 0 0;
 }
+
+/* Check-in */
+.checkin {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.join .checkin-btn {
+  background: var(--accent);
+  font-size: 20px;
+  padding: 18px;
+  border-radius: 14px;
+}
+
+.checkin-msg {
+  margin: 0;
+  font-weight: 600;
+  color: #b3261e;
+}
+
+.checkin-msg.warn {
+  color: #9a5b00;
+}
+
+.leg-timer.stopped strong {
+  color: #2e7d32;
+}
+
+/* Arrived and task */
+.arrived-card {
+  background: #2e7d32;
+  color: #fff;
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.arrived-card strong {
+  font-size: 26px;
+}
+
+.arrived-card span {
+  color: #d6efd8;
+}
+
+.task-card {
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.task-card h2 {
+  margin: 4px 0 6px;
+  font-size: 24px;
+}
+
+.task-card p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.task-card .bonus {
+  display: inline-block;
+  margin-top: 10px;
+  background: #fff4d6;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 700;
+  font-size: 14px;
+}

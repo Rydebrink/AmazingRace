@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatCountdown, LanguageSwitch, useI18n } from '../i18n'
 import PushCard from './PushCard'
+import CheckInButton from './CheckInButton'
 import { getFollowedTeam, getMyDevice, getTeamView, leavePlay, setFollowedTeam, type MyDevice, type TeamView } from './session'
 
 type TeamRow = { id: string; name: string; color: string }
@@ -17,7 +18,7 @@ function formatElapsed(ms: number) {
 }
 
 export default function PlayerHome() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const navigate = useNavigate()
   const [device, setDevice] = useState<MyDevice | null>(null)
   const [teams, setTeams] = useState<TeamRow[]>([])
@@ -182,25 +183,63 @@ export default function PlayerHome() {
     )
   }
 
+  const legEndMs = leg.checked_in_at ? Date.parse(leg.checked_in_at) : now + offset.current
+  const timeOnLeg = formatElapsed(legEndMs - Date.parse(leg.started_at))
+  const legHeader = (
+    <div className="leg-row">
+      <div className="leg-banner">
+        <span>{t('game.legOf', { n: leg.number, total: view.leg_count })}</span>
+        <strong>{leg.checked_in_at ? t('task.arrived') : t('game.whereNext')}</strong>
+      </div>
+      <div className={`leg-timer${leg.checked_in_at ? ' stopped' : ''}`} aria-label={t('game.timeOnLeg')}>
+        <span>{t('game.timeOnLeg')}</span>
+        <strong>{timeOnLeg}</strong>
+      </div>
+    </div>
+  )
+
+  // Checked in: placement and the task
+  if (leg.checked_in_at) {
+    const task = leg.task
+    const hasTask = !!(task && (task.title || task.body))
+    return (
+      <main className="join player">
+        {header}
+        {legHeader}
+        <div className="arrived-card">
+          {leg.placement ? <strong>{t('task.place', { n: leg.placement })}</strong> : null}
+          <span>
+            {t('task.checkedInAt', {
+              time: new Date(leg.checked_in_at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }),
+            })}
+          </span>
+        </div>
+        {hasTask ? (
+          <div className="task-card">
+            <span className="clue-label">{t('task.yourTask')}</span>
+            {task!.title && <h2>{task!.title}</h2>}
+            {task!.body && <p>{task!.body}</p>}
+            {task!.bonus > 0 && <span className="bonus">{t('task.bonus', { n: task!.bonus })}</span>}
+          </div>
+        ) : (
+          <p className="join-note">{t('task.noTask')}</p>
+        )}
+        <p className="join-note">{t('task.waitResult')}</p>
+        <PushCard />
+        {followSwitch}
+        {leaveButton}
+      </main>
+    )
+  }
+
   // Clue screen
   const msLeft = leg.next_clue_at ? Date.parse(leg.next_clue_at) - (now + offset.current) : null
-  const legEnd = leg.checked_in_at ? Date.parse(leg.checked_in_at) : now + offset.current
-  const onLegMs = legEnd - Date.parse(leg.started_at)
 
   return (
     <main className="join player">
       {header}
 
-      <div className="leg-row">
-        <div className="leg-banner">
-          <span>{t('game.legOf', { n: leg.number, total: view.leg_count })}</span>
-          <strong>{t('game.whereNext')}</strong>
-        </div>
-        <div className="leg-timer" aria-label={t('game.timeOnLeg')}>
-          <span>{t('game.timeOnLeg')}</span>
-          <strong>{formatElapsed(onLegMs)}</strong>
-        </div>
-      </div>
+      {legHeader}
 
       {leg.total_clues === 0 && <p className="join-note">{t('game.noClues')}</p>}
 
@@ -224,7 +263,7 @@ export default function PlayerHome() {
             : '…'}
       </div>
 
-      {isTeam && <p className="join-note">{t('game.checkInSoon')}</p>}
+      {isTeam && <CheckInButton onCheckedIn={refresh} />}
       <PushCard />
 
       {followSwitch}

@@ -696,3 +696,11 @@
   margin: 8px 0 0;
   max-width: 520px;
 }
+
+.team-status.arrived {
+  background: #f1f8f1;
+}
+
+.ts-line.warn {
+  color: #9a5b00;
+}

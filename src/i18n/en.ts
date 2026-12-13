@@ -83,7 +83,25 @@ export const en = {
   'push.homeScreenBody':
     "On iPhone, add the app to your home screen first: tap Share, then 'Add to Home Screen'. Open Race Day from the home screen and join again with the game code and PIN.",
   'push.failed': "Couldn't turn on notifications. Try again.",
-  'game.checkInSoon': 'Check-in arrives in the next version of the app. For now, tell the game master when you get there.',
+  'checkin.button': "We're here – check in",
+  'checkin.locating': 'Finding your location…',
+  'checkin.tooFar': "Not quite there yet. Get closer and try again.",
+  'checkin.noLocation': "This place can't be checked in by GPS. Ask the game master to check you in.",
+  'checkin.gpsDenied': "The phone isn't allowed to share its location. Allow location for this site, or ask the game master to check you in.",
+  'checkin.gpsFailed': "Couldn't get a GPS position. Try again outdoors, or ask the game master to check you in.",
+  'checkin.failed': 'Check-in failed. Try again.',
+  'checkin.hint': 'Check in when the whole team is at the place.',
+  'task.arrived': "You're here!",
+  'task.place': (v: V) => {
+    const n = Number(v.n)
+    const suffix = n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'
+    return `You arrived ${n}${suffix}`
+  },
+  'task.checkedInAt': 'Checked in {time}',
+  'task.yourTask': 'Your task',
+  'task.bonus': 'Up to {n} bonus points',
+  'task.noTask': 'No task here. Enjoy the stop!',
+  'task.waitResult': 'The game master enters the result. The next leg starts from here.',
 
   // Admin: login and shell
   'login.title': 'Game master sign in',
@@ -244,6 +262,13 @@ export const en = {
   'live.noMoreLegs': 'Last leg',
   'live.updatedLive': 'Updates live',
   'live.notified': 'Notification sent to {n} phones',
+  'live.checkInManually': 'Check in',
+  'live.confirmCheckIn': 'Check {team} in by hand now?',
+  'live.undoCheckIn': 'Undo check-in',
+  'live.confirmUndo': "Undo {team}'s check-in? Their placement is removed and the others move up.",
+  'live.placement': '#{n}',
+  'live.byHand': 'by hand',
+  'live.lastAttempt': 'Last try: {m} m away (GPS ±{acc} m)',
 }
 
 export type Key = keyof typeof en

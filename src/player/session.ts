@@ -105,6 +105,7 @@ export type TeamView = {
     name: string
     started_at: string
     checked_in_at: string | null
+    placement: number | null
     finished_at: string | null
     total_clues: number
     revealed_count: number
