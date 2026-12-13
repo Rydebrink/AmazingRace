@@ -471,3 +471,151 @@
     align-items: stretch;
   }
 }
+
+/* Navigation */
+.admin-nav {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+  margin-left: 24px;
+}
+
+.admin-nav a {
+  color: #c9cede;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.admin-nav a.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+/* Plays */
+.status {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  vertical-align: middle;
+  background: #ece8de;
+  color: var(--muted);
+}
+
+.status.live {
+  background: #e63946;
+  color: #fff;
+}
+
+.status.finished {
+  background: #d9e7dc;
+  color: #2e7d32;
+}
+
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.join-card {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.big-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.join-link {
+  flex: 1;
+  min-width: 240px;
+}
+
+.join-link code {
+  font-size: 13px;
+  background: #f6f4ef;
+  padding: 6px 10px;
+  border-radius: 6px;
+  word-break: break-all;
+}
+
+.legs-head.tight {
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+}
+
+.team-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+
+.team-table th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 4px 8px 4px 0;
+}
+
+.team-table td {
+  padding: 4px 8px 4px 0;
+}
+
+.admin .color-input {
+  width: 44px;
+  height: 38px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.admin .pin-input {
+  width: 80px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.2em;
+}
+
+.plain-legs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.plain-legs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.small-num {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .admin-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .admin-nav {
+    margin-left: 0;
+  }
+  .header-right .muted {
+    display: none;
+  }
+}

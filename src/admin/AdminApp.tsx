@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import Login from './Login'
 import ScriptList from './ScriptList'
 import ScriptEditor from './ScriptEditor'
+import PlayList from './PlayList'
+import PlayPage from './PlayPage'
 import './admin.css'
 
 export default function AdminApp() {
@@ -60,6 +62,12 @@ export default function AdminApp() {
         <Link to="/admin" className="brand">
           <span className="brand-badge">Race Day</span> Game master
         </Link>
+        <nav className="admin-nav">
+          <NavLink to="/admin" end>
+            Scripts
+          </NavLink>
+          <NavLink to="/admin/plays">Plays</NavLink>
+        </nav>
         <div className="header-right">
           <span className="muted small">{session.user.email}</span>
           <button className="btn link" onClick={() => supabase.auth.signOut()}>
@@ -71,6 +79,8 @@ export default function AdminApp() {
         <Routes>
           <Route index element={<ScriptList />} />
           <Route path="scripts/:id" element={<ScriptEditor />} />
+          <Route path="plays" element={<PlayList />} />
+          <Route path="plays/:id" element={<PlayPage />} />
         </Routes>
       </main>
     </div>

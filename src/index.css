@@ -93,8 +93,155 @@ body {
   opacity: 0.45;
 }
 
-.note {
+.join-note {
   color: var(--muted);
+  font-size: 14px;
+}
+
+.join-error {
+  color: #b3261e;
+  font-weight: 600;
+  margin: 0;
+}
+
+.text-btn {
+  background: none;
+  border: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  padding: 10px 0;
+  align-self: flex-start;
+  cursor: pointer;
+}
+
+.join .text-btn {
+  background: none;
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 15px;
+  padding: 10px 0;
+}
+
+.dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.dot.big {
+  width: 26px;
+  height: 26px;
+  vertical-align: -2px;
+}
+
+.team-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.join .team-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  color: var(--ink);
+  border: 3px solid;
+  text-align: left;
+  font-size: 20px;
+  padding: 16px 18px;
+}
+
+.eyebrow {
+  margin: 8px 0 0;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   font-size: 13px;
-  text-align: center;
+}
+
+.team-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wait-card {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 14px;
+  padding: 20px;
+  margin: 8px 0;
+}
+
+.wait-card h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.wait-card p {
+  margin: 0;
+  color: #d8dcea;
+  line-height: 1.45;
+}
+
+.teams-in-game h3,
+.follow-switch span {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 12px 0 6px;
+  display: block;
+}
+
+.teams-in-game ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.teams-in-game li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eadfca;
+  font-size: 17px;
+}
+
+.you {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  background: var(--accent);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.join .chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid #eadfca;
+  font-size: 14px;
+  padding: 8px 12px;
+}
+
+.join .chip.on {
+  border-color: var(--ink);
 }
