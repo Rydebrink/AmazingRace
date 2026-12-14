@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import LiveControl, { type LiveLeg } from './LiveControl'
 import ResultsPanel from './ResultsPanel'
 import MessagesPanel from './MessagesPanel'
+import ReviewPanel from './ReviewPanel'
 
 type Play = {
   id: string
@@ -174,6 +175,7 @@ export default function PlayPage() {
 
       <nav className="jump-nav">
         <a href="#live">{t('nav.jumpLive')}</a>
+        <a href="#review">{t('nav.jumpReview')}</a>
         <a href="#messages">{t('nav.jumpMsg')}</a>
         <a href="#board">{t('nav.jumpBoard')}</a>
         <a href="#teams">{t('nav.jumpTeams')}</a>
@@ -211,6 +213,9 @@ export default function PlayPage() {
         defaultIntervalSec={play.clue_interval_sec}
         mode={play.scoring_mode}
       />
+
+      <span id="review" className="anchor" />
+      <ReviewPanel playId={play.id} teams={teams} />
 
       <span id="messages" className="anchor" />
       <MessagesPanel playId={play.id} />

@@ -1,6 +1,7 @@
 import type { Clue, Leg } from './types'
 import { newClue } from './types'
 import LocationPicker from './LocationPicker'
+import TasksEditor from './TasksEditor'
 import { useI18n } from '../i18n'
 
 type Props = {
@@ -122,32 +123,8 @@ export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onC
         </label>
       </div>
 
-      <h3>{t('leg.task')}</h3>
-      <p className="muted small">{t('leg.taskHint')}</p>
-      <div className="grid-2">
-        <label className="field">
-          <span>{t('leg.taskTitle')}</span>
-          <input value={leg.task_title} placeholder={t('leg.taskTitlePh')} onChange={(e) => set('task_title', e.target.value)} />
-        </label>
-        <label className="field">
-          <span>{t('leg.bonus')}</span>
-          <input
-            type="number"
-            min={0}
-            value={leg.task_bonus_points}
-            onChange={(e) => set('task_bonus_points', Math.max(0, Number(e.target.value) || 0))}
-          />
-        </label>
-      </div>
-      <label className="field">
-        <span>{t('leg.instructions')}</span>
-        <textarea
-          rows={4}
-          value={leg.task_body}
-          placeholder={t('leg.instructionsPh')}
-          onChange={(e) => set('task_body', e.target.value)}
-        />
-      </label>
+      <h3>{t('te.title')}</h3>
+      <TasksEditor tasks={leg.tasks} onChange={(tasks) => set('tasks', tasks)} />
     </div>
   )
 }

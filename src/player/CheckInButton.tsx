@@ -6,7 +6,7 @@ import type { Key } from '../i18n/en'
 type Status = 'idle' | 'locating' | Key
 
 /** Asks the phone for its position and lets the server decide whether the team is there. */
-export default function CheckInButton({ onCheckedIn }: { onCheckedIn: () => void }) {
+export default function CheckInButton({ onCheckedIn, gatesOpen = true }: { onCheckedIn: () => void; gatesOpen?: boolean }) {
   const { t } = useI18n()
   const [status, setStatus] = useState<Status>('idle')
   const waiting = useRef(false)
@@ -52,6 +52,7 @@ export default function CheckInButton({ onCheckedIn }: { onCheckedIn: () => void
           onCheckedIn()
         } else if (res.reason === 'too_far') setStatus('checkin.tooFar')
         else if (res.reason === 'no_location') setStatus('checkin.noLocation')
+        else if (res.reason === 'gate') setStatus('checkin.gate')
         else setStatus('checkin.failed')
       },
       (err) => setStatus(err.code === err.PERMISSION_DENIED ? 'checkin.gpsDenied' : 'checkin.gpsFailed'),
@@ -63,10 +64,12 @@ export default function CheckInButton({ onCheckedIn }: { onCheckedIn: () => void
 
   return (
     <div className="checkin">
-      <button className="checkin-btn" onClick={checkIn} disabled={status === 'locating'}>
+      <button className="checkin-btn" onClick={checkIn} disabled={status === 'locating' || !gatesOpen}>
         {status === 'locating' ? t('checkin.locating') : t('checkin.button')}
       </button>
-      {message ? (
+      {!gatesOpen ? (
+        <p className="checkin-msg warn">{t('tk.checkInLocked')}</p>
+      ) : message ? (
         <p className={status === 'checkin.tooFar' || status === 'checkin.offline' ? 'checkin-msg warn' : 'checkin-msg'}>{message}</p>
       ) : (
         <p className="join-note">{t('checkin.hint')}</p>

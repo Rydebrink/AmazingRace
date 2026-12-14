@@ -5,6 +5,7 @@ import { formatCountdown, LanguageSwitch, useI18n } from '../i18n'
 import PushCard from './PushCard'
 import CheckInButton from './CheckInButton'
 import MessageBanner from './MessageBanner'
+import { TaskList } from './Tasks'
 import { getLeaderboard, LeaderboardList, type Leaderboard } from '../lib/leaderboard'
 import { getFollowedTeam, getMyDevice, getTeamView, leavePlay, setFollowedTeam, type MyDevice, type TeamView } from './session'
 
@@ -85,6 +86,7 @@ export default function PlayerHome() {
     const channel = supabase
       .channel(`play-${device.play_id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'team_legs' }, () => refresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'submissions' }, () => refresh())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'plays', filter: `id=eq.${device.play_id}` }, () =>
         refresh(),
       )
@@ -186,6 +188,14 @@ export default function PlayerHome() {
       </div>
     ) : null
 
+  const taskProps = {
+    playId: view.play.id,
+    teamId: view.team.id,
+    readOnly: !isTeam,
+    offsetMs: offset.current,
+    onChanged: refresh,
+  }
+
   const leaveButton = (
     <button className="text-btn" onClick={leave}>
       {isTeam ? t('player.leave') : t('player.stopWatching')}
@@ -265,8 +275,6 @@ export default function PlayerHome() {
 
   // Checked in: placement and the task
   if (leg.checked_in_at) {
-    const task = leg.task
-    const hasTask = !!(task && (task.title || task.body))
     return (
       <main className="join player">
         {header}
@@ -279,16 +287,9 @@ export default function PlayerHome() {
             })}
           </span>
         </div>
-        {hasTask ? (
-          <div className="task-card">
-            <span className="clue-label">{t('task.yourTask')}</span>
-            {task!.title && <h2>{task!.title}</h2>}
-            {task!.body && <p>{task!.body}</p>}
-            {task!.bonus > 0 && <span className="bonus">{t('task.bonus', { n: task!.bonus })}</span>}
-          </div>
-        ) : (
-          <p className="join-note">{t('task.noTask')}</p>
-        )}
+        {leg.tasks.length === 0 && <p className="join-note">{t('task.noTask')}</p>}
+        <TaskList tasks={leg.tasks.filter((x) => x.timing === 'on_site')} title={t('tk.here')} {...taskProps} />
+        <TaskList tasks={leg.tasks.filter((x) => x.timing !== 'on_site')} title={t('tk.onTheWay')} {...taskProps} />
         <p className="join-note">{t('task.waitResult')}</p>
         <PushCard />
         {standings}
@@ -329,7 +330,9 @@ export default function PlayerHome() {
             : '…'}
       </div>
 
-      {isTeam && <CheckInButton onCheckedIn={refresh} />}
+      <TaskList tasks={leg.tasks.filter((x) => x.timing !== 'on_site')} title={t('tk.onTheWay')} {...taskProps} />
+
+      {isTeam && <CheckInButton onCheckedIn={refresh} gatesOpen={leg.gates_open} />}
       <PushCard />
 
       {standings}

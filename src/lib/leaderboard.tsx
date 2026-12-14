@@ -48,7 +48,7 @@ export function LeaderboardList({
   showBreakdown?: boolean
 }) {
   const { t } = useI18n()
-  if (board.rows.length === 0) return <p className="muted small">{t('lb.empty')}</p>
+  if (!board.rows?.length) return <p className="muted small">{t('lb.empty')}</p>
   return (
     <ol className="lb-list">
       {board.rows.map((r) => (

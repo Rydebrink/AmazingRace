@@ -241,12 +241,10 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, m
                         <input
                           type="number"
                           min={0}
-                          max={cur.leg.task_bonus_points || undefined}
                           value={editing[cur.row.id] ?? String(cur.row.task_points)}
                           onChange={(e) => setEditing({ ...editing, [cur.row.id]: e.target.value })}
                         />
                       </label>
-                      {cur.leg.task_bonus_points > 0 && <span className="muted small">/ {cur.leg.task_bonus_points}</span>}
                       <button className="btn small secondary" onClick={() => saveResult(cur.row.id)}>
                         {t('live.saveResult')}
                       </button>

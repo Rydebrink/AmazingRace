@@ -93,6 +93,27 @@ export const setFollowedTeam = (id: string) => {
   }
 }
 
+export type PlayerTask = {
+  id: string
+  kind: 'info' | 'answer' | 'quiz' | 'photo'
+  timing: 'on_site' | 'side_quest' | 'gate'
+  scoring: 'correct' | 'fastest' | 'best'
+  title: string
+  body: string | null
+  max_points: number
+  time_limit_sec: number | null
+  question_count: number | null
+  opened_at: string | null
+  submitted_at: string | null
+  deadline: string | null
+  answer: string | null
+  has_photo: boolean
+  correct: boolean | null
+  quiz_correct: number | null
+  score: number | null
+  gate_passed: boolean
+}
+
 export type TeamView = {
   server_now: string
   role: 'team' | 'spectator'
@@ -119,6 +140,8 @@ export type TeamView = {
     next_clue_at: string | null
     clues: { n: number; text: string; image: string | null }[]
     task: null | { title: string | null; body: string | null; image: string | null; bonus: number }
+    tasks: PlayerTask[]
+    gates_open: boolean
   }
 }
 
