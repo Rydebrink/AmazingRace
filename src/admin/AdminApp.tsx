@@ -7,6 +7,8 @@ import ScriptList from './ScriptList'
 import ScriptEditor from './ScriptEditor'
 import PlayList from './PlayList'
 import PlayPage from './PlayPage'
+import TemplatesPage from './TemplatesPage'
+import TemplateEditor from './TemplateEditor'
 import './admin.css'
 import { LanguageSwitch, useI18n } from '../i18n'
 
@@ -65,6 +67,7 @@ export default function AdminApp() {
           <NavLink to="/admin" end>
             {t('nav.scripts')}
           </NavLink>
+          <NavLink to="/admin/templates">{t('nav.templates')}</NavLink>
           <NavLink to="/admin/plays">{t('nav.plays')}</NavLink>
         </nav>
         <div className="header-right">
@@ -79,6 +82,8 @@ export default function AdminApp() {
         <Routes>
           <Route index element={<ScriptList />} />
           <Route path="scripts/:id" element={<ScriptEditor />} />
+          <Route path="templates" element={<TemplatesPage />} />
+          <Route path="templates/:id" element={<TemplateEditor />} />
           <Route path="plays" element={<PlayList />} />
           <Route path="plays/:id" element={<PlayPage />} />
         </Routes>

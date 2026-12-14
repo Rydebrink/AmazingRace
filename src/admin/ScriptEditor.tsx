@@ -4,6 +4,8 @@ import { cloneLeg, newLeg, type Leg, type Script } from './types'
 import { loadScript, saveScript } from './api'
 import LegEditor from './LegEditor'
 import TasksEditor from './TasksEditor'
+import TemplatePicker from './TemplatePicker'
+import { legFromTemplate, legToTemplateData, saveTemplate } from './templates'
 import { useI18n } from '../i18n'
 
 const DEFAULT_CENTER: [number, number] = [59.3293, 18.0686] // Stockholm, until a pin exists
@@ -25,6 +27,7 @@ export default function ScriptEditor() {
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [picking, setPicking] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -75,6 +78,17 @@ export default function ScriptEditor() {
       setError((e as Error).message)
     }
     setSaving(false)
+  }
+
+  async function saveLegAsTemplate(leg: Leg) {
+    const name = window.prompt(t('tpl.namePrompt'), leg.name || leg.location_name || '')
+    if (name === null) return
+    try {
+      await saveTemplate({ kind: 'leg', name: name || leg.name, data: legToTemplateData(leg) })
+      setStatus(t('tpl.savedAs', { name: name || leg.name }))
+    } catch (e) {
+      setError((e as Error).message)
+    }
   }
 
   function addLeg() {
@@ -219,6 +233,9 @@ export default function ScriptEditor() {
                   >
                     ⧉
                   </button>
+                  <button type="button" title={t('tpl.saveAs')} onClick={() => saveLegAsTemplate(leg)}>
+                    ☆
+                  </button>
                   <button
                     type="button"
                     title={t('editor.deleteLeg')}
@@ -245,9 +262,26 @@ export default function ScriptEditor() {
         })}
       </ol>
 
-      <button className="btn secondary wide" onClick={addLeg}>
-        {t('editor.addLeg')}
-      </button>
+      <div className="add-leg-row">
+        <button className="btn secondary wide" onClick={addLeg}>
+          {t('editor.addLeg')}
+        </button>
+        <button className="btn secondary tpl-btn" onClick={() => setPicking(true)}>
+          {t('tpl.legFromTemplate')}
+        </button>
+      </div>
+      {picking && (
+        <TemplatePicker
+          kind="leg"
+          onClose={() => setPicking(false)}
+          onPick={(tpl) => {
+            const leg = legFromTemplate(tpl.data as Leg)
+            setLegs([...script.legs, leg])
+            setOpenLeg(leg.id)
+            setPicking(false)
+          }}
+        />
+      )}
 
       <div className="card bonus-card">
         <h2>{t('te.bonusTitle')}</h2>

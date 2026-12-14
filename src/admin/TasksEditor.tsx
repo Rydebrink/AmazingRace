@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useI18n } from '../i18n'
 import type { Key } from '../i18n/en'
 import { newTask, type QuizQuestion, type Task, type TaskKind, type TaskScoring, type TaskTiming } from './types'
+import { saveTemplate, taskFromTemplate, taskToTemplateData } from './templates'
+import TemplatePicker from './TemplatePicker'
 
 const KINDS: TaskKind[] = ['quiz', 'answer', 'photo', 'info']
 
@@ -30,7 +32,21 @@ export default function TasksEditor({
 }) {
   const { t } = useI18n()
   const [open, setOpen] = useState<string | null>(null)
+  const [picking, setPicking] = useState(false)
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
   const setTask = (task: Task) => onChange(tasks.map((x) => (x.id === task.id ? task : x)))
+
+  async function saveAsTemplate(task: Task) {
+    const name = window.prompt(t('tpl.namePrompt'), task.title || t(`te.kind.${task.kind}` as Key))
+    if (name === null) return
+    try {
+      await saveTemplate({ kind: 'task', name: name || task.title, data: taskToTemplateData(task) })
+      setNote({ ok: true, text: t('tpl.savedAs', { name: name || task.title }) })
+    } catch (e) {
+      setNote({ ok: false, text: (e as Error).message })
+    }
+    setTimeout(() => setNote(null), 4000)
+  }
 
   return (
     <div className="tasks-editor">
@@ -60,6 +76,9 @@ export default function TasksEditor({
                     onClick={() => onChange(move(tasks, i, i + 1))}
                   >
                     ↓
+                  </button>
+                  <button type="button" title={t('tpl.saveAs')} onClick={() => saveAsTemplate(task)}>
+                    ☆
                   </button>
                   <button
                     type="button"
@@ -91,12 +110,28 @@ export default function TasksEditor({
             + {t(`te.kind.${k}` as Key)}
           </button>
         ))}
+        <button type="button" className="btn small secondary tpl-btn" onClick={() => setPicking(true)}>
+          {t('tpl.fromTemplate')}
+        </button>
       </div>
+      {note && <p className={`${note.ok ? 'ok' : 'error'} small`}>{note.text}</p>}
+      {picking && (
+        <TemplatePicker
+          kind="task"
+          onClose={() => setPicking(false)}
+          onPick={(tpl) => {
+            const task = taskFromTemplate(tpl.data as Task, bonus)
+            onChange([...tasks, task])
+            setOpen(task.id)
+            setPicking(false)
+          }}
+        />
+      )}
     </div>
   )
 }
 
-function TaskFields({ task, onChange }: { task: Task; onChange: (t: Task) => void }) {
+export function TaskFields({ task, onChange }: { task: Task; onChange: (t: Task) => void }) {
   const { t } = useI18n()
   const set = <K extends keyof Task>(key: K, value: Task[K]) => onChange({ ...task, [key]: value })
   const questions = task.config.questions ?? []

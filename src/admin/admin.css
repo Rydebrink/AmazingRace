@@ -1184,3 +1184,151 @@
   margin-top: 20px;
   border: 2px solid #e9a400;
 }
+
+/* Templates */
+.kind-badge.leg { background: #1d2440; color: #fff; }
+h1 .kind-badge { vertical-align: middle; font-size: 12px; }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid #ece8de;
+  margin-bottom: 14px;
+}
+
+.tabs button {
+  background: none;
+  border: none;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  color: inherit;
+}
+
+.tabs button.on {
+  border-bottom-color: var(--accent);
+}
+
+.tpl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.tpl-toolbar input {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+
+.tpl-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.tpl-btn {
+  border-style: dashed;
+}
+
+.add-leg-row {
+  display: flex;
+  gap: 10px;
+}
+
+.add-leg-row .wide {
+  flex: 1;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(10, 15, 30, 0.55);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 6vh 12px 12px;
+}
+
+.modal {
+  width: min(640px, 100%);
+  max-height: 84vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-head h2 {
+  margin: 0;
+}
+
+.modal-search {
+  width: 100%;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-row .chip {
+  border: 1px solid #ddd6c6;
+  background: #fff;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip-row .chip.on {
+  background: #1d2440;
+  border-color: #1d2440;
+  color: #fff;
+}
+
+.tpl-pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tpl-pick {
+  width: 100%;
+  text-align: left;
+  background: #faf7f0;
+  border: 1px solid #ece8de;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tpl-pick:hover {
+  border-color: var(--accent);
+  background: #fff;
+}
+
+@media (max-width: 600px) {
+  .add-leg-row {
+    flex-direction: column;
+  }
+}
