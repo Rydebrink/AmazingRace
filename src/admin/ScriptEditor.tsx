@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { cloneLeg, newLeg, type Leg, type Script } from './types'
 import { loadScript, saveScript } from './api'
 import LegEditor from './LegEditor'
+import TasksEditor from './TasksEditor'
 import { useI18n } from '../i18n'
 
 const DEFAULT_CENTER: [number, number] = [59.3293, 18.0686] // Stockholm, until a pin exists
@@ -234,6 +235,11 @@ export default function ScriptEditor() {
       <button className="btn secondary wide" onClick={addLeg}>
         {t('editor.addLeg')}
       </button>
+
+      <div className="card bonus-card">
+        <h2>{t('te.bonusTitle')}</h2>
+        <TasksEditor bonus tasks={script.bonus_tasks} onChange={(bonus_tasks) => set('bonus_tasks', bonus_tasks)} />
+      </div>
     </section>
   )
 }

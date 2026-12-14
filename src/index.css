@@ -858,3 +858,41 @@ body {
   text-align: left;
   padding: 14px 16px;
 }
+
+.tk-card.bonus {
+  border-color: #e9a400;
+  background: #fffdf6;
+}
+
+.tk-note.warn {
+  color: #9a5b00;
+  font-weight: 600;
+}
+
+.tk-doneby {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.done-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #fff;
+  border: 1px solid #eadfca;
+  border-radius: 999px;
+  padding: 3px 10px 3px 6px;
+}
+
+.done-chip.me {
+  border-color: var(--ink);
+}
+
+.done-chip .dot {
+  width: 10px;
+  height: 10px;
+}

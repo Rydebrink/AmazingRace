@@ -5,7 +5,7 @@ export type Clue = {
 }
 
 export type TaskKind = 'info' | 'answer' | 'quiz' | 'photo'
-export type TaskTiming = 'on_site' | 'side_quest' | 'gate'
+export type TaskTiming = 'on_site' | 'side_quest' | 'gate' | 'bonus'
 export type TaskScoring = 'correct' | 'fastest' | 'best'
 export type QuizQuestion = { text: string; options: string[]; correct: number }
 
@@ -49,6 +49,7 @@ export type Script = {
   scoring_mode: ScoringMode
   placement_points: number[]
   legs: Leg[]
+  bonus_tasks: Task[]
 }
 
 export const newClue = (text = ''): Clue => ({ id: crypto.randomUUID(), text, image: null })
@@ -97,9 +98,22 @@ export const newScript = (): Script => ({
   scoring_mode: 'placement',
   placement_points: [4, 3, 2, 1],
   legs: [],
+  bonus_tasks: [],
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+const taskFromDb = (t: any): Task => ({
+  id: t.id,
+  kind: t.kind,
+  timing: t.timing,
+  scoring: t.scoring,
+  title: t.title ?? '',
+  body: t.body ?? '',
+  max_points: t.max_points ?? 0,
+  time_limit_sec: t.time_limit_sec,
+  config: t.config ?? {},
+})
+
 export function scriptFromDb(row: any): Script {
   const legs = [...(row.script_legs ?? [])].sort((a: any, b: any) => a.position - b.position)
   return {
@@ -128,24 +142,21 @@ export function scriptFromDb(row: any): Script {
         .map((c: any) => ({ id: c.id, text: c.text ?? '', image: c.image })),
       tasks: [...(l.script_tasks ?? [])]
         .sort((a: any, b: any) => a.position - b.position)
-        .map((t: any) => ({
-          id: t.id,
-          kind: t.kind,
-          timing: t.timing,
-          scoring: t.scoring,
-          title: t.title ?? '',
-          body: t.body ?? '',
-          max_points: t.max_points ?? 0,
-          time_limit_sec: t.time_limit_sec,
-          config: t.config ?? {},
-        })),
+        .map(taskFromDb),
     })),
+    bonus_tasks: [...(row.script_tasks ?? [])].sort((a: any, b: any) => a.position - b.position).map(taskFromDb),
   }
 }
 
 /** A copy with fresh ids, for duplicating a script or a leg. */
 export function cloneScript(s: Script, name: string): Script {
-  return { ...s, id: crypto.randomUUID(), name, legs: s.legs.map(cloneLeg) }
+  return {
+    ...s,
+    id: crypto.randomUUID(),
+    name,
+    legs: s.legs.map(cloneLeg),
+    bonus_tasks: s.bonus_tasks.map((t) => ({ ...t, id: crypto.randomUUID() })),
+  }
 }
 
 export function cloneLeg(l: Leg): Leg {

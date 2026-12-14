@@ -1,15 +1,25 @@
 import { supabase } from '../lib/supabase'
-import { scriptFromDb, type Script } from './types'
+import { scriptFromDb, type Script, type Task } from './types'
 
 export async function loadScript(id: string): Promise<Script> {
   const { data, error } = await supabase
     .from('scripts')
-    .select('*, script_legs(*, script_clues(*), script_tasks(*))')
+    .select('*, script_tasks(*), script_legs(*, script_clues(*), script_tasks(*))')
     .eq('id', id)
     .single()
   if (error) throw error
   return scriptFromDb(data)
 }
+
+const cleanTask = (t: Task): Task => ({
+  ...t,
+  config:
+    t.kind === 'answer'
+      ? { accepted: (t.config.accepted ?? []).map((a) => a.trim()).filter(Boolean) }
+      : t.kind === 'quiz'
+        ? { questions: t.config.questions ?? [] }
+        : {},
+})
 
 export async function saveScript(s: Script): Promise<void> {
   const payload = {
@@ -22,16 +32,9 @@ export async function saveScript(s: Script): Promise<void> {
     legs: s.legs.map((l) => ({
       ...l,
       clues: l.clues.filter((c) => c.text.trim() !== '' || c.image),
-      tasks: l.tasks.map((t) => ({
-        ...t,
-        config:
-          t.kind === 'answer'
-            ? { accepted: (t.config.accepted ?? []).map((a) => a.trim()).filter(Boolean) }
-            : t.kind === 'quiz'
-              ? { questions: t.config.questions ?? [] }
-              : {},
-      })),
+      tasks: l.tasks.map(cleanTask),
     })),
+    bonus_tasks: s.bonus_tasks.map(cleanTask),
   }
   const { error } = await supabase.rpc('save_script', { p: payload })
   if (error) throw error

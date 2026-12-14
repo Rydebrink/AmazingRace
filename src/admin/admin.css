@@ -1174,3 +1174,8 @@
   max-height: 100%;
   border-radius: 8px;
 }
+
+.bonus-card {
+  margin-top: 20px;
+  border: 2px solid #e9a400;
+}

@@ -11,7 +11,7 @@ type TaskRow = {
   title: string
   max_points: number
   config: { questions?: unknown[] }
-  play_legs: { position: number; name: string }
+  play_legs: { position: number; name: string } | null
 }
 
 type Sub = {
@@ -44,9 +44,18 @@ export default function ReviewPanel({ playId, teams }: { playId: string; teams: 
       .select('id, kind, timing, scoring, title, max_points, config, play_legs!inner(position, name, play_id)')
       .eq('play_legs.play_id', playId)
     if (error) return setError(error.message)
-    const list = (tk as unknown as TaskRow[]).sort(
-      (a, b) => a.play_legs.position - b.play_legs.position || a.title.localeCompare(b.title),
-    )
+    const { data: bonus } = await supabase
+      .from('play_tasks')
+      .select('id, kind, timing, scoring, title, max_points, config')
+      .eq('play_id', playId)
+      .order('position')
+    // Leg tasks in leg order, then the bonus tasks for the whole game.
+    const list = [
+      ...(tk as unknown as TaskRow[]).sort(
+        (a, b) => a.play_legs!.position - b.play_legs!.position || a.title.localeCompare(b.title),
+      ),
+      ...((bonus ?? []) as TaskRow[]).map((b) => ({ ...b, play_legs: null })),
+    ]
     setTasks(list)
     if (list.length === 0) return
     const { data: sb } = await supabase.from('submissions').select('*').in('play_task_id', list.map((x) => x.id))
@@ -135,7 +144,10 @@ export default function ReviewPanel({ playId, teams }: { playId: string; teams: 
               <span className={`kind-badge ${task.kind}`}>{t(`te.kind.${task.kind}` as Key)}</span>
               <strong>{task.title || t('te.untitled')}</strong>
               <span className="muted small">
-                {t('rv.leg', { n: task.play_legs.position })} · {t(`te.timing.${task.timing}` as Key).split(' (')[0]} ·{' '}
+                {task.play_legs
+                  ? `${t('rv.leg', { n: task.play_legs.position })} · ${t(`te.timing.${task.timing}` as Key).split(' (')[0]}`
+                  : t('rv.bonus')}{' '}
+                ·{' '}
                 {t(`te.scoring.${task.scoring}` as Key).split(' (')[0]} · max {task.max_points}
               </span>
             </div>

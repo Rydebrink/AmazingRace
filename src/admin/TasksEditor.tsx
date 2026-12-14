@@ -19,14 +19,22 @@ const timingsFor = (kind: TaskKind): TaskTiming[] =>
 const scoringsFor = (kind: TaskKind): TaskScoring[] =>
   kind === 'quiz' || kind === 'answer' ? ['correct', 'fastest'] : kind === 'photo' ? ['best', 'fastest'] : ['best']
 
-export default function TasksEditor({ tasks, onChange }: { tasks: Task[]; onChange: (tasks: Task[]) => void }) {
+export default function TasksEditor({
+  tasks,
+  onChange,
+  bonus = false,
+}: {
+  tasks: Task[]
+  onChange: (tasks: Task[]) => void
+  bonus?: boolean
+}) {
   const { t } = useI18n()
   const [open, setOpen] = useState<string | null>(null)
   const setTask = (task: Task) => onChange(tasks.map((x) => (x.id === task.id ? task : x)))
 
   return (
     <div className="tasks-editor">
-      <p className="muted small">{t('te.hint')}</p>
+      <p className="muted small">{bonus ? t('te.bonusHint') : t('te.hint')}</p>
       <ol className="task-list">
         {tasks.map((task, i) => {
           const isOpen = open === task.id
@@ -37,7 +45,8 @@ export default function TasksEditor({ tasks, onChange }: { tasks: Task[]; onChan
                   <span className={`kind-badge ${task.kind}`}>{t(`te.kind.${task.kind}` as Key)}</span>
                   <strong>{task.title || t('te.untitled')}</strong>
                   <span className="muted small">
-                    {t(`te.timing.${task.timing}` as Key).split(' (')[0]} · {t('te.points', { n: task.max_points })}
+                    {bonus ? '' : `${t(`te.timing.${task.timing}` as Key).split(' (')[0]} · `}
+                    {t('te.points', { n: task.max_points })}
                   </span>
                 </button>
                 <div className="mini-actions">
@@ -74,7 +83,7 @@ export default function TasksEditor({ tasks, onChange }: { tasks: Task[]; onChan
             type="button"
             className="btn small secondary"
             onClick={() => {
-              const task = newTask(k)
+              const task = { ...newTask(k), ...(bonus ? { timing: 'bonus' as const } : {}) }
               onChange([...tasks, task])
               setOpen(task.id)
             }}
@@ -101,6 +110,7 @@ function TaskFields({ task, onChange }: { task: Task; onChange: (t: Task) => voi
           <span>{t('te.taskTitle')}</span>
           <input value={task.title} placeholder={t('te.taskTitlePh')} onChange={(e) => set('title', e.target.value)} />
         </label>
+        {task.timing !== 'bonus' && (
         <label className="field">
           <span>{t('te.timing')}</span>
           <select value={task.timing} onChange={(e) => set('timing', e.target.value as TaskTiming)}>
@@ -111,6 +121,7 @@ function TaskFields({ task, onChange }: { task: Task; onChange: (t: Task) => voi
             ))}
           </select>
         </label>
+        )}
         <label className="field">
           <span>{t('te.scoring')}</span>
           <select value={task.scoring} onChange={(e) => set('scoring', e.target.value as TaskScoring)}>
@@ -159,6 +170,7 @@ function TaskFields({ task, onChange }: { task: Task; onChange: (t: Task) => voi
         )}
       </div>
 
+      {task.timing === 'side_quest' && <p className="info small">{t('te.sideHint')}</p>}
       {task.timing === 'gate' && (
         <p className="info small">{task.kind === 'answer' ? t('te.gateAnswer') : t('te.gateManual')}</p>
       )}

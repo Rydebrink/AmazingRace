@@ -6,14 +6,22 @@ import type { PlayerTask } from './session'
 
 type Common = { playId: string; teamId: string; readOnly: boolean; offsetMs: number; onChanged: () => void }
 
+/** Teams that have completed a bonus task, in the order they finished. */
+export type DoneBy = Record<string, { id: string; name: string; color: string }[]>
+
 /** A list of task cards. readOnly for spectators. */
-export function TaskList({ tasks, title, ...common }: Common & { tasks: PlayerTask[]; title: string }) {
+export function TaskList({
+  tasks,
+  title,
+  doneBy,
+  ...common
+}: Common & { tasks: PlayerTask[]; title: string; doneBy?: DoneBy }) {
   if (tasks.length === 0) return null
   return (
     <section className="task-section">
       <h3>{title}</h3>
       {tasks.map((task) => (
-        <TaskCard key={task.id} task={task} {...common} />
+        <TaskCard key={task.id} task={task} doneBy={doneBy?.[task.id]} {...common} />
       ))}
     </section>
   )
@@ -29,12 +37,17 @@ function useNow(active: boolean) {
   return now
 }
 
-function TaskCard({ task, ...common }: Common & { task: PlayerTask }) {
+function TaskCard({ task, doneBy, ...common }: Common & { task: PlayerTask; doneBy?: DoneBy[string] }) {
   const { t } = useI18n()
   const done = task.submitted_at !== null
 
+  // Closed (side quest after check-in, or after the final results) without a submission: nothing to do.
+  const closedEmpty = task.closed && !done && task.score === null
+
   const status =
-    task.score !== null ? (
+    closedEmpty ? (
+      <span className="tk-chip quiet">{t('tk.closedChip')}</span>
+    ) : task.score !== null ? (
       <span className="tk-chip score">{t('tk.points', { n: task.score })}</span>
     ) : done ? (
       <span className="tk-chip">{t('tk.submitted')}</span>
@@ -53,6 +66,37 @@ function TaskCard({ task, ...common }: Common & { task: PlayerTask }) {
       </header>
       {task.title && <h4>{task.title}</h4>}
       {task.body && <p className="tk-body">{task.body}</p>}
+      {doneBy && (
+        <div className="tk-doneby">
+          {doneBy.length === 0 ? (
+            <span className="tk-note">{t('tk.noneYet')}</span>
+          ) : (
+            <>
+              <span className="tk-note">{t('tk.doneBy')}</span>
+              {doneBy.map((d) => (
+                <span key={d.id} className={`done-chip${d.id === common.teamId ? ' me' : ''}`}>
+                  <span className="dot" style={{ background: d.color }} />
+                  {d.name}
+                </span>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+      {closedEmpty ? (
+        <p className="tk-note">{t('tk.closed')}</p>
+      ) : (
+        <TaskBody task={task} done={done} common={common} />
+      )}
+    </article>
+  )
+}
+
+function TaskBody({ task, done, common }: { task: PlayerTask; done: boolean; common: Common }) {
+  const { t } = useI18n()
+  return (
+    <>
+      {task.timing === 'side_quest' && !done && <p className="tk-note warn">{t('tk.sideWarn')}</p>}
       {task.scoring === 'fastest' && !done && <p className="tk-note">{t('tk.fastest')}</p>}
       {task.scoring === 'best' && task.kind === 'photo' && !done && <p className="tk-note">{t('tk.best')}</p>}
 
@@ -60,7 +104,7 @@ function TaskCard({ task, ...common }: Common & { task: PlayerTask }) {
       {task.kind === 'answer' && <AnswerTask task={task} {...common} />}
       {task.kind === 'photo' && <PhotoTask task={task} {...common} />}
       {task.kind === 'quiz' && <QuizTask task={task} {...common} />}
-    </article>
+    </>
   )
 }
 
@@ -231,7 +275,7 @@ function PhotoTask({ task, ...common }: Common & { task: PlayerTask }) {
         {preview && <img className="tk-photo" src={preview} alt="" />}
         <span className="tk-ok">{t('tk.photoSent')}</span>
         {task.timing === 'gate' && <span className={task.gate_passed ? 'tk-ok' : 'tk-note'}>{task.gate_passed ? t('tk.gatePassed') : t('tk.gateWaiting')}</span>}
-        {canReplace && !common.readOnly && (
+        {canReplace && !common.readOnly && !task.closed && (
           <>
             {picker}
             <button className="tk-btn secondary" disabled={busy} onClick={() => input.current?.click()}>

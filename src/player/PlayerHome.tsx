@@ -5,7 +5,7 @@ import { formatCountdown, LanguageSwitch, useI18n } from '../i18n'
 import PushCard from './PushCard'
 import CheckInButton from './CheckInButton'
 import MessageBanner from './MessageBanner'
-import { TaskList } from './Tasks'
+import { TaskList, type DoneBy } from './Tasks'
 import { getLeaderboard, LeaderboardList, type Leaderboard } from '../lib/leaderboard'
 import { getFollowedTeam, getMyDevice, getTeamView, leavePlay, setFollowedTeam, type MyDevice, type TeamView } from './session'
 
@@ -28,6 +28,7 @@ export default function PlayerHome() {
   const [follow, setFollow] = useState<string | null>(getFollowedTeam())
   const [view, setView] = useState<TeamView | null>(null)
   const [board, setBoard] = useState<Leaderboard | null>(null)
+  const [doneRows, setDoneRows] = useState<{ task_id: string; team_id: string }[]>([])
   const [now, setNow] = useState(Date.now())
   const [fresh, setFresh] = useState(false)
   const [offline, setOffline] = useState(!navigator.onLine)
@@ -119,6 +120,26 @@ export default function PlayerHome() {
     return () => clearInterval(poll)
   }, [device, refresh, liveUp, offline])
 
+  // Who has done which bonus task (no answers, just team and time), live.
+  useEffect(() => {
+    if (!device) return
+    const load = () =>
+      supabase
+        .from('bonus_done')
+        .select('task_id, team_id')
+        .eq('play_id', device.play_id)
+        .order('done_at')
+        .then(({ data }) => setDoneRows(data ?? []))
+    load()
+    const channel = supabase
+      .channel(`bonus-${device.play_id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bonus_done', filter: `play_id=eq.${device.play_id}` }, load)
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [device])
+
   // Countdown tick; fetch the new clue when its time comes.
   useEffect(() => {
     const id = setInterval(() => {
@@ -187,6 +208,14 @@ export default function PlayerHome() {
         <LeaderboardList board={board} highlightTeamId={view.team.id} />
       </div>
     ) : null
+
+  const doneBy: DoneBy = {}
+  for (const task of view.bonus_tasks ?? []) {
+    doneBy[task.id] = doneRows
+      .filter((r) => r.task_id === task.id)
+      .map((r) => teams.find((x) => x.id === r.team_id))
+      .filter((x): x is TeamRow => !!x)
+  }
 
   const taskProps = {
     playId: view.play.id,
@@ -290,6 +319,7 @@ export default function PlayerHome() {
         {leg.tasks.length === 0 && <p className="join-note">{t('task.noTask')}</p>}
         <TaskList tasks={leg.tasks.filter((x) => x.timing === 'on_site')} title={t('tk.here')} {...taskProps} />
         <TaskList tasks={leg.tasks.filter((x) => x.timing !== 'on_site')} title={t('tk.onTheWay')} {...taskProps} />
+        <TaskList tasks={view.bonus_tasks ?? []} title={t('tk.bonusSection')} doneBy={doneBy} {...taskProps} />
         <p className="join-note">{t('task.waitResult')}</p>
         <PushCard />
         {standings}
@@ -333,6 +363,7 @@ export default function PlayerHome() {
       <TaskList tasks={leg.tasks.filter((x) => x.timing !== 'on_site')} title={t('tk.onTheWay')} {...taskProps} />
 
       {isTeam && <CheckInButton onCheckedIn={refresh} gatesOpen={leg.gates_open} />}
+      <TaskList tasks={view.bonus_tasks ?? []} title={t('tk.bonusSection')} doneBy={doneBy} {...taskProps} />
       <PushCard />
 
       {standings}

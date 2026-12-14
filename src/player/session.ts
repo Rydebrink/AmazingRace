@@ -96,7 +96,7 @@ export const setFollowedTeam = (id: string) => {
 export type PlayerTask = {
   id: string
   kind: 'info' | 'answer' | 'quiz' | 'photo'
-  timing: 'on_site' | 'side_quest' | 'gate'
+  timing: 'on_site' | 'side_quest' | 'gate' | 'bonus'
   scoring: 'correct' | 'fastest' | 'best'
   title: string
   body: string | null
@@ -112,6 +112,7 @@ export type PlayerTask = {
   quiz_correct: number | null
   score: number | null
   gate_passed: boolean
+  closed: boolean
 }
 
 export type TeamView = {
@@ -127,6 +128,7 @@ export type TeamView = {
   }
   team: { id: string; name: string; color: string }
   leg_count: number
+  bonus_tasks: PlayerTask[]
   leg: null | {
     team_leg_id: string
     number: number
