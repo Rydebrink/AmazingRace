@@ -4,7 +4,7 @@ import { formatCountdown, useI18n } from '../i18n'
 import type { Key } from '../i18n/en'
 import type { PlayerTask } from './session'
 
-type Common = { playId: string; teamId: string; readOnly: boolean; offsetMs: number; onChanged: () => void }
+type Common = { playId: string; teamId: string; readOnly: boolean; offsetMs: number; onChanged: () => void; closedNote?: string }
 
 /** Teams that have completed a bonus task, in the order they finished. */
 export type DoneBy = Record<string, { id: string; name: string; color: string }[]>
@@ -84,7 +84,7 @@ function TaskCard({ task, doneBy, ...common }: Common & { task: PlayerTask; done
         </div>
       )}
       {closedEmpty ? (
-        <p className="tk-note">{t('tk.closed')}</p>
+        <p className="tk-note">{common.closedNote ?? t('tk.closed')}</p>
       ) : (
         <TaskBody task={task} done={done} common={common} />
       )}

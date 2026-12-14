@@ -705,6 +705,11 @@
   color: #9a5b00;
 }
 
+.ts-line.danger {
+  color: #b3261e;
+  font-weight: 700;
+}
+
 /* Results */
 .ts-result {
   display: flex;

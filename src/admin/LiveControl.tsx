@@ -8,6 +8,7 @@ export type LiveLeg = {
   name: string
   skipped: boolean
   clue_interval_sec: number | null
+  max_minutes: number | null
   task_bonus_points: number
   play_clues: { count: number }[]
 }
@@ -19,6 +20,7 @@ type TeamLeg = {
   play_leg_id: string
   started_at: string | null
   extra_clues: number
+  extra_minutes: number
   checked_in_at: string | null
   check_in_method: 'gps' | 'manual' | null
   placement: number | null
@@ -28,9 +30,16 @@ type TeamLeg = {
 
 type Attempt = { team_id: string; data: { team_leg_id: string; distance_m: number; accuracy_m: number; ok: boolean } }
 
-type Props = { playId: string; legs: LiveLeg[]; teams: LiveTeam[]; defaultIntervalSec: number; mode: 'placement' | 'time' }
+type Props = {
+  playId: string
+  legs: LiveLeg[]
+  teams: LiveTeam[]
+  defaultIntervalSec: number
+  defaultMaxMinutes: number | null
+  mode: 'placement' | 'time'
+}
 
-export default function LiveControl({ playId, legs, teams, defaultIntervalSec, mode }: Props) {
+export default function LiveControl({ playId, legs, teams, defaultIntervalSec, defaultMaxMinutes, mode }: Props) {
   const { t, lang } = useI18n()
   const [rows, setRows] = useState<TeamLeg[]>([])
   const [attempts, setAttempts] = useState<Attempt[]>([])
@@ -47,7 +56,7 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, m
     if (!legIds) return
     const { data, error } = await supabase
       .from('team_legs')
-      .select('id, team_id, play_leg_id, started_at, extra_clues, checked_in_at, check_in_method, placement, task_points, finished_at')
+      .select('id, team_id, play_leg_id, started_at, extra_clues, extra_minutes, checked_in_at, check_in_method, placement, task_points, finished_at')
       .in('play_leg_id', legIds.split(','))
     if (error) setError(error.message)
     else setRows(data as TeamLeg[])
@@ -142,6 +151,13 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, m
     load()
   }
 
+  async function addTime(teamLegId: string, minutes: number) {
+    setError(null)
+    const { error } = await supabase.rpc('add_leg_time', { p_team_leg_id: teamLegId, p_minutes: minutes })
+    if (error) setError(error.message)
+    load()
+  }
+
   async function nextClue(teamLegId: string) {
     setError(null)
     const { error } = await supabase.rpc('reveal_next_clue', { p_team_leg_id: teamLegId })
@@ -182,6 +198,7 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, m
           let line1 = t('live.waiting')
           let line2 = ''
           let canNextClue = false
+          let timeLine: { text: string; cls: string } | null = null
           if (cur) {
             const total = cur.leg.play_clues[0]?.count ?? 0
             const step = (cur.leg.clue_interval_sec ?? defaultIntervalSec) * 1000
@@ -205,6 +222,14 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, m
                 revealed < total ? t('live.nextIn', { time: formatCountdown(nextIn) }) : t('live.allClues')
               }`
               canNextClue = revealed < total
+              const maxMin = cur.leg.max_minutes ?? defaultMaxMinutes
+              if (maxMin) {
+                const left = Date.parse(cur.row.started_at!) + (maxMin + cur.row.extra_minutes) * 60000 - now
+                timeLine =
+                  left <= 0
+                    ? { text: t('live.timeUp'), cls: 'danger' }
+                    : { text: t('live.timeLeft', { time: formatCountdown(left) }), cls: left <= 600000 ? 'warn' : 'muted' }
+              }
             }
           }
           const lastTry =
@@ -217,6 +242,14 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, m
               </div>
               <div className="ts-line">{line1}</div>
               {line2 && <div className="ts-line muted small">{line2}</div>}
+              {timeLine && (
+                <div className={`ts-line small ${timeLine.cls}`}>
+                  {timeLine.text}
+                  <button className="btn small link" onClick={() => addTime(cur!.row.id, 10)}>
+                    {t('live.addTen')}
+                  </button>
+                </div>
+              )}
               {lastTry && (
                 <div className="ts-line small warn">
                   {t('live.lastAttempt', { m: lastTry.data.distance_m, acc: lastTry.data.accuracy_m })}

@@ -140,6 +140,9 @@ export type TeamView = {
     total_clues: number
     revealed_count: number
     next_clue_at: string | null
+    deadline_at: string | null
+    timed_out: boolean
+    destination: null | { name: string | null; address: string | null; lat: number | null; lng: number | null }
     clues: { n: number; text: string; image: string | null }[]
     task: null | { title: string | null; body: string | null; image: string | null; bonus: number }
     tasks: PlayerTask[]

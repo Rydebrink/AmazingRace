@@ -144,10 +144,15 @@ export default function PlayerHome() {
   useEffect(() => {
     const id = setInterval(() => {
       setNow(Date.now())
-      const next = view?.leg?.next_clue_at
-      if (next && Date.now() + offset.current >= Date.parse(next) && refetchingFor.current !== next) {
-        refetchingFor.current = next
-        setTimeout(refresh, 400) // a moment of slack so the server agrees it's time
+      // Fetch again when the next clue is due, or when the leg's time runs out.
+      const l = view?.leg
+      const due = [l?.next_clue_at, l && !l.checked_in_at && !l.timed_out ? l.deadline_at : null]
+      for (const at of due) {
+        if (at && Date.now() + offset.current >= Date.parse(at) && refetchingFor.current !== at) {
+          refetchingFor.current = at
+          setTimeout(refresh, 400) // a moment of slack so the server agrees it's time
+          break
+        }
       }
     }, 500)
     return () => clearInterval(id)
@@ -289,16 +294,27 @@ export default function PlayerHome() {
 
   const legEndMs = leg.checked_in_at ? Date.parse(leg.checked_in_at) : now + offset.current
   const timeOnLeg = formatElapsed(legEndMs - Date.parse(leg.started_at))
+  // With a max time, the timer counts down to it until the team checks in.
+  const msToDeadline = leg.deadline_at && !leg.checked_in_at ? Date.parse(leg.deadline_at) - (now + offset.current) : null
+  const timerState =
+    leg.checked_in_at ? ' stopped' : msToDeadline === null ? '' : msToDeadline <= 0 ? ' over' : msToDeadline <= 600000 ? ' soon' : ''
   const legHeader = (
     <div className="leg-row">
       <div className="leg-banner">
         <span>{t('game.legOf', { n: leg.number, total: view.leg_count })}</span>
         <strong>{leg.checked_in_at ? t('task.arrived') : t('game.whereNext')}</strong>
       </div>
-      <div className={`leg-timer${leg.checked_in_at ? ' stopped' : ''}`} aria-label={t('game.timeOnLeg')}>
-        <span>{t('game.timeOnLeg')}</span>
-        <strong>{timeOnLeg}</strong>
-      </div>
+      {msToDeadline !== null ? (
+        <div className={`leg-timer${timerState}`} aria-label={t('game.timeLeft')}>
+          <span>{t('game.timeLeft')}</span>
+          <strong>{formatElapsed(msToDeadline + 999)}</strong>
+        </div>
+      ) : (
+        <div className={`leg-timer${timerState}`} aria-label={t('game.timeOnLeg')}>
+          <span>{t('game.timeOnLeg')}</span>
+          <strong>{timeOnLeg}</strong>
+        </div>
+      )}
     </div>
   )
 
@@ -319,7 +335,7 @@ export default function PlayerHome() {
         {leg.tasks.length === 0 && <p className="join-note">{t('task.noTask')}</p>}
         <TaskList tasks={leg.tasks.filter((x) => x.timing === 'on_site')} title={t('tk.here')} {...taskProps} />
         <TaskList tasks={leg.tasks.filter((x) => x.timing !== 'on_site')} title={t('tk.onTheWay')} {...taskProps} />
-        <TaskList tasks={view.bonus_tasks ?? []} title={t('tk.bonusSection')} doneBy={doneBy} {...taskProps} />
+        <TaskList tasks={view.bonus_tasks ?? []} title={t('tk.bonusSection')} doneBy={doneBy} {...taskProps} closedNote={t('tk.closedBonus')} />
         <p className="join-note">{t('task.waitResult')}</p>
         <PushCard />
         {standings}
@@ -337,6 +353,28 @@ export default function PlayerHome() {
       {header}
 
       {legHeader}
+
+      {leg.timed_out && (
+        <div className="timeout-card" role="alert">
+          <h2>{t('game.timeUpTitle')}</h2>
+          <p>{t('game.timeUpBody')}</p>
+          {leg.destination?.name && <p className="dest">{leg.destination.name}</p>}
+          {leg.destination?.address && <p>{leg.destination.address}</p>}
+          {leg.destination?.lat != null && leg.destination?.lng != null && (
+            <a
+              className="map-btn"
+              href={`https://www.google.com/maps/search/?api=1&query=${leg.destination.lat},${leg.destination.lng}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t('game.openMap')}
+            </a>
+          )}
+        </div>
+      )}
+      {!leg.timed_out && msToDeadline !== null && msToDeadline > 0 && msToDeadline <= 600000 && (
+        <p className="tk-note warn">{t('game.timeSoon')}</p>
+      )}
 
       {leg.total_clues === 0 && <p className="join-note">{t('game.noClues')}</p>}
 
@@ -360,10 +398,15 @@ export default function PlayerHome() {
             : '…'}
       </div>
 
-      <TaskList tasks={leg.tasks.filter((x) => x.timing !== 'on_site')} title={t('tk.onTheWay')} {...taskProps} />
+      <TaskList
+        tasks={leg.tasks.filter((x) => x.timing !== 'on_site')}
+        title={t('tk.onTheWay')}
+        {...taskProps}
+        closedNote={leg.timed_out ? t('tk.closedTimeUp') : undefined}
+      />
 
       {isTeam && <CheckInButton onCheckedIn={refresh} gatesOpen={leg.gates_open} />}
-      <TaskList tasks={view.bonus_tasks ?? []} title={t('tk.bonusSection')} doneBy={doneBy} {...taskProps} />
+      <TaskList tasks={view.bonus_tasks ?? []} title={t('tk.bonusSection')} doneBy={doneBy} {...taskProps} closedNote={t('tk.closedBonus')} />
       <PushCard />
 
       {standings}

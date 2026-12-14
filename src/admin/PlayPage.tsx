@@ -13,6 +13,7 @@ type Play = {
   game_code: string
   status: 'setup' | 'live' | 'finished'
   clue_interval_sec: number
+  max_leg_minutes: number | null
   scoring_mode: 'placement' | 'time'
   placement_points: number[]
   show_leaderboard: boolean
@@ -52,7 +53,7 @@ export default function PlayPage() {
   const loadPlay = useCallback(async () => {
     const { data, error } = await supabase
       .from('plays')
-      .select('id, name, game_code, status, clue_interval_sec, scoring_mode, placement_points, show_leaderboard, revealed_at, scripts(id, name)')
+      .select('id, name, game_code, status, clue_interval_sec, max_leg_minutes, scoring_mode, placement_points, show_leaderboard, revealed_at, scripts(id, name)')
       .eq('id', id)
       .single()
     if (error) setError(error.message)
@@ -64,7 +65,7 @@ export default function PlayPage() {
     loadPlay()
     supabase
       .from('play_legs')
-      .select('id, position, name, skipped, clue_interval_sec, task_bonus_points, location_name, is_social_stop, lat, play_clues(count)')
+      .select('id, position, name, skipped, clue_interval_sec, max_minutes, task_bonus_points, location_name, is_social_stop, lat, play_clues(count)')
       .eq('play_id', id)
       .order('position')
       .then(({ data }) => setLegs((data as unknown as LegRow[]) ?? []))
@@ -211,6 +212,7 @@ export default function PlayPage() {
         legs={legs}
         teams={teams}
         defaultIntervalSec={play.clue_interval_sec}
+        defaultMaxMinutes={play.max_leg_minutes}
         mode={play.scoring_mode}
       />
 
@@ -324,6 +326,20 @@ export default function PlayPage() {
               onBlur={(e) => {
                 const sec = Math.max(1, Number(e.target.value) || 5) * 60
                 if (sec !== play.clue_interval_sec) savePlay({ clue_interval_sec: sec })
+              }}
+            />
+          </label>
+          <label className="field">
+            <span>{t('editor.maxLeg')}</span>
+            <input
+              type="number"
+              min={1}
+              max={600}
+              placeholder={t('editor.maxLegPh')}
+              defaultValue={play.max_leg_minutes ?? ''}
+              onBlur={(e) => {
+                const v = e.target.value ? Math.max(1, Number(e.target.value)) : null
+                if (v !== play.max_leg_minutes) savePlay({ max_leg_minutes: v })
               }}
             />
           </label>

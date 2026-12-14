@@ -896,3 +896,48 @@ body {
   width: 10px;
   height: 10px;
 }
+
+/* Max time per leg */
+.leg-timer.soon strong {
+  color: #c25e00;
+}
+
+.leg-timer.over strong {
+  color: #b3261e;
+}
+
+.timeout-card {
+  background: #b3261e;
+  color: #fff;
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.timeout-card h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.timeout-card p {
+  margin: 0;
+}
+
+.timeout-card .dest {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.timeout-card a.map-btn {
+  align-self: flex-start;
+  background: #fff;
+  color: #b3261e;
+  margin-top: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}

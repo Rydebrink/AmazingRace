@@ -124,6 +124,18 @@ export default function ScriptEditor() {
             />
           </label>
           <label className="field">
+            <span>{t('editor.maxLeg')}</span>
+            <input
+              type="number"
+              min={1}
+              max={600}
+              placeholder={t('editor.maxLegPh')}
+              value={script.max_leg_minutes ?? ''}
+              onChange={(e) => set('max_leg_minutes', e.target.value ? Math.max(1, Number(e.target.value)) : null)}
+            />
+            <small className="muted">{t('editor.maxLegHint')}</small>
+          </label>
+          <label className="field">
             <span>{t('editor.scoring')}</span>
             <select
               value={script.scoring_mode}
@@ -223,6 +235,7 @@ export default function ScriptEditor() {
                 <LegEditor
                   leg={leg}
                   defaultIntervalSec={script.clue_interval_sec}
+                  defaultMaxMinutes={script.max_leg_minutes}
                   fallbackCenter={centerFor(i)}
                   onChange={setLeg}
                 />

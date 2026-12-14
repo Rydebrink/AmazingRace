@@ -27,6 +27,7 @@ export async function saveScript(s: Script): Promise<void> {
     name: s.name,
     city: s.city,
     clue_interval_sec: s.clue_interval_sec,
+    max_leg_minutes: s.max_leg_minutes,
     scoring_mode: s.scoring_mode,
     placement_points: s.placement_points,
     legs: s.legs.map((l) => ({

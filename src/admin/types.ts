@@ -31,6 +31,7 @@ export type Leg = {
   lng: number | null
   radius_m: number
   clue_interval_sec: number | null
+  max_minutes: number | null
   task_title: string
   task_body: string
   task_image: string | null
@@ -46,6 +47,7 @@ export type Script = {
   name: string
   city: string
   clue_interval_sec: number
+  max_leg_minutes: number | null
   scoring_mode: ScoringMode
   placement_points: number[]
   legs: Leg[]
@@ -64,6 +66,7 @@ export const newLeg = (): Leg => ({
   lng: null,
   radius_m: 75,
   clue_interval_sec: null,
+  max_minutes: null,
   task_title: '',
   task_body: '',
   task_image: null,
@@ -95,6 +98,7 @@ export const newScript = (): Script => ({
   name: 'New script',
   city: '',
   clue_interval_sec: 300,
+  max_leg_minutes: null,
   scoring_mode: 'placement',
   placement_points: [4, 3, 2, 1],
   legs: [],
@@ -121,6 +125,7 @@ export function scriptFromDb(row: any): Script {
     name: row.name ?? '',
     city: row.city ?? '',
     clue_interval_sec: row.clue_interval_sec ?? 300,
+    max_leg_minutes: row.max_leg_minutes ?? null,
     scoring_mode: row.scoring_mode ?? 'placement',
     placement_points: row.placement_points ?? [4, 3, 2, 1],
     legs: legs.map((l: any) => ({
@@ -133,6 +138,7 @@ export function scriptFromDb(row: any): Script {
       lng: l.lng,
       radius_m: l.radius_m ?? 75,
       clue_interval_sec: l.clue_interval_sec,
+      max_minutes: l.max_minutes ?? null,
       task_title: l.task_title ?? '',
       task_body: l.task_body ?? '',
       task_image: l.task_image,

@@ -7,6 +7,7 @@ import { useI18n } from '../i18n'
 type Props = {
   leg: Leg
   defaultIntervalSec: number
+  defaultMaxMinutes?: number | null
   fallbackCenter: [number, number]
   onChange: (leg: Leg) => void
 }
@@ -19,7 +20,7 @@ function move<T>(list: T[], from: number, to: number): T[] {
   return copy
 }
 
-export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onChange }: Props) {
+export default function LegEditor({ leg, defaultIntervalSec, defaultMaxMinutes, fallbackCenter, onChange }: Props) {
   const { t } = useI18n()
   const set = <K extends keyof Leg>(key: K, value: Leg[K]) => onChange({ ...leg, [key]: value })
   const setClue = (i: number, c: Clue) => set('clues', leg.clues.map((x, j) => (j === i ? c : x)))
@@ -119,6 +120,17 @@ export default function LegEditor({ leg, defaultIntervalSec, fallbackCenter, onC
             placeholder={String(Math.round(defaultIntervalSec / 60))}
             value={leg.clue_interval_sec ? Math.round(leg.clue_interval_sec / 60) : ''}
             onChange={(e) => set('clue_interval_sec', e.target.value ? Math.max(1, Number(e.target.value)) * 60 : null)}
+          />
+        </label>
+        <label className="field inline">
+          <span>{t('leg.maxMinutes')}</span>
+          <input
+            type="number"
+            min={1}
+            max={600}
+            placeholder={defaultMaxMinutes ? String(defaultMaxMinutes) : '–'}
+            value={leg.max_minutes ?? ''}
+            onChange={(e) => set('max_minutes', e.target.value ? Math.max(1, Number(e.target.value)) : null)}
           />
         </label>
       </div>
