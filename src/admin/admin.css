@@ -1332,3 +1332,47 @@ h1 .kind-badge { vertical-align: middle; font-size: 12px; }
     flex-direction: column;
   }
 }
+
+/* Game-master notifications */
+.gm-push {
+  border: 1px dashed #d9cfb8;
+  background: #fffaf0;
+  padding: 12px 16px;
+}
+
+.gm-push.on {
+  border-style: solid;
+  border-color: #cfe3cf;
+  background: #f4faf4;
+}
+
+.gm-push-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.gm-push-head p {
+  margin: 2px 0 0;
+}
+
+.gm-push-prefs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e2eee2;
+}
+
+.gm-push-prefs .link {
+  align-self: flex-start;
+}
+
+@media (max-width: 600px) {
+  .gm-push-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -14,7 +14,7 @@ self.addEventListener('push', (event) => {
       body: data.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: 'raceday-leg',
+      tag: data.tag || 'raceday-leg',
       renotify: true,
       vibrate: [150, 80, 150],
       data: { url: data.url || '/play' },

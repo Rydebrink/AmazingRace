@@ -17,6 +17,19 @@ export default function AdminApp() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
 
+  // On the admin pages, "Add to Home Screen" makes a separate game-master app that opens the plays list.
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    const title = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]')
+    const before = { href: link?.getAttribute('href'), title: title?.content }
+    link?.setAttribute('href', '/admin.webmanifest')
+    if (title) title.content = 'Spelledare'
+    return () => {
+      if (link && before.href) link.setAttribute('href', before.href)
+      if (title && before.title) title.content = before.title
+    }
+  }, [])
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
     const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))

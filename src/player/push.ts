@@ -9,8 +9,8 @@ export type PushState =
   | 'off' // possible, not turned on yet
   | 'on'
 
-const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-const isStandalone = () =>
+export const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+export const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true
 
 export async function registerServiceWorker() {
@@ -32,7 +32,7 @@ export async function getPushState(): Promise<PushState> {
   return sub && Notification.permission === 'granted' ? 'on' : 'off'
 }
 
-function keyToBytes(base64url: string) {
+export function keyToBytes(base64url: string) {
   const pad = '='.repeat((4 - (base64url.length % 4)) % 4)
   const raw = atob((base64url + pad).replace(/-/g, '+').replace(/_/g, '/'))
   return Uint8Array.from(raw, (c) => c.charCodeAt(0))

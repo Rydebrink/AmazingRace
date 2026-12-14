@@ -6,6 +6,7 @@ import LiveControl, { type LiveLeg } from './LiveControl'
 import ResultsPanel from './ResultsPanel'
 import MessagesPanel from './MessagesPanel'
 import ReviewPanel from './ReviewPanel'
+import AdminPushCard from './AdminPushCard'
 
 type Play = {
   id: string
@@ -37,6 +38,14 @@ export default function PlayPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [play, setPlay] = useState<Play | null>(null)
+  const playLoaded = play !== null
+  useEffect(() => {
+    // A tapped notification opens the page at #review or #live: scroll there once the page has content.
+    if (!playLoaded || !window.location.hash) return
+    const id = window.location.hash.slice(1)
+    const timer = setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 300)
+    return () => clearTimeout(timer)
+  }, [playLoaded])
   const [teams, setTeams] = useState<Team[]>([])
   const [legs, setLegs] = useState<LegRow[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -173,6 +182,8 @@ export default function PlayPage() {
       </div>
 
       {error && <p className="error">{error}</p>}
+
+      <AdminPushCard />
 
       <nav className="jump-nav">
         <a href="#live">{t('nav.jumpLive')}</a>

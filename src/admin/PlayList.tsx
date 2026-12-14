@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import AdminPushCard from './AdminPushCard'
 import { useI18n } from '../i18n'
 
 type PlayRow = {
@@ -78,6 +79,8 @@ export default function PlayList() {
           </button>
         )}
       </div>
+
+      <AdminPushCard />
 
       {error && <p className="error">{error}</p>}
 
