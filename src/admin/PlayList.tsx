@@ -10,7 +10,7 @@ type PlayRow = {
   status: 'setup' | 'live' | 'finished'
   created_at: string
   scripts: { name: string } | null
-  teams: { count: number }[]
+  teams: { id: string }[]
 }
 
 type ScriptOption = { id: string; name: string }
@@ -31,7 +31,8 @@ export default function PlayList() {
   useEffect(() => {
     supabase
       .from('plays')
-      .select('id, name, game_code, status, created_at, scripts(name), teams(count)')
+      // Only team ids: the teams table's PIN column is locked, so a plain count would be refused.
+      .select('id, name, game_code, status, created_at, scripts(name), teams(id)')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (error) setError(error.message)
@@ -141,7 +142,7 @@ export default function PlayList() {
               </strong>
               <span className="muted small">
                 {t('plays.code_label')} <span className="code">{p.game_code}</span> ·{' '}
-                {t('n.teams', { n: p.teams[0]?.count ?? 0 })}
+                {t('n.teams', { n: p.teams.length })}
                 {p.scripts ? ` · ${t('plays.fromScript', { name: p.scripts.name })}` : ''}
               </span>
             </Link>
