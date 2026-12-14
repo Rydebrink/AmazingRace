@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useI18n } from '../i18n'
 import LiveControl, { type LiveLeg } from './LiveControl'
 import ResultsPanel from './ResultsPanel'
+import MessagesPanel from './MessagesPanel'
 
 type Play = {
   id: string
@@ -171,6 +172,13 @@ export default function PlayPage() {
 
       {error && <p className="error">{error}</p>}
 
+      <nav className="jump-nav">
+        <a href="#live">{t('nav.jumpLive')}</a>
+        <a href="#messages">{t('nav.jumpMsg')}</a>
+        <a href="#board">{t('nav.jumpBoard')}</a>
+        <a href="#teams">{t('nav.jumpTeams')}</a>
+      </nav>
+
       <div className="card join-card">
         <div>
           <span className="muted small">{t('play.gameCode')}</span>
@@ -194,6 +202,7 @@ export default function PlayPage() {
         </div>
       </div>
 
+      <span id="live" className="anchor" />
       <LiveControl
         key={resets}
         playId={play.id}
@@ -203,6 +212,10 @@ export default function PlayPage() {
         mode={play.scoring_mode}
       />
 
+      <span id="messages" className="anchor" />
+      <MessagesPanel playId={play.id} />
+
+      <span id="board" className="anchor" />
       <ResultsPanel
         key={`r${resets}`}
         playId={play.id}
@@ -212,6 +225,7 @@ export default function PlayPage() {
         onChanged={loadPlay}
       />
 
+      <span id="teams" className="anchor" />
       <div className="card">
         <div className="legs-head tight">
           <h2>{t('play.teams')}</h2>
@@ -258,7 +272,7 @@ export default function PlayPage() {
                     onBlur={(e) => e.target.value !== (team.pin ?? '') && saveTeam(team, { pin: e.target.value })}
                   />
                 </td>
-                <td className="muted">{team.devices}</td>
+                <td className="muted phones-cell">{team.devices}</td>
                 <td>
                   <button className="btn small danger" onClick={() => removeTeam(team)}>
                     {t('common.remove')}

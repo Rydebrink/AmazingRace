@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { formatCountdown, LanguageSwitch, useI18n } from '../i18n'
 import PushCard from './PushCard'
 import CheckInButton from './CheckInButton'
+import MessageBanner from './MessageBanner'
 import { getLeaderboard, LeaderboardList, type Leaderboard } from '../lib/leaderboard'
 import { getFollowedTeam, getMyDevice, getTeamView, leavePlay, setFollowedTeam, type MyDevice, type TeamView } from './session'
 
@@ -28,6 +29,8 @@ export default function PlayerHome() {
   const [board, setBoard] = useState<Leaderboard | null>(null)
   const [now, setNow] = useState(Date.now())
   const [fresh, setFresh] = useState(false)
+  const [offline, setOffline] = useState(!navigator.onLine)
+  const [liveUp, setLiveUp] = useState(true)
   const offset = useRef(0) // server clock minus phone clock
   const lastCount = useRef<number | null>(null)
   const refetchingFor = useRef<string | null>(null)
@@ -50,8 +53,10 @@ export default function PlayerHome() {
       setView(v)
       if (v.play.show_leaderboard || v.play.revealed) setBoard(await getLeaderboard().catch(() => null))
       else setBoard(null)
+      setOffline(false)
     } catch {
-      /* network hiccup: the next tick or live update retries */
+      // Network trouble: show it, and the polling below keeps retrying.
+      setOffline(true)
     }
   }, [follow, navigate])
 
@@ -83,16 +88,34 @@ export default function PlayerHome() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'plays', filter: `id=eq.${device.play_id}` }, () =>
         refresh(),
       )
-      .subscribe()
+      .subscribe((status) => {
+        const up = status === 'SUBSCRIBED'
+        setLiveUp(up)
+        if (up) refresh() // catch up on anything missed while disconnected
+      })
     const onVisible = () => document.visibilityState === 'visible' && refresh()
+    const onOnline = () => {
+      setOffline(false)
+      refresh()
+    }
+    const onOffline = () => setOffline(true)
     document.addEventListener('visibilitychange', onVisible)
-    const poll = setInterval(refresh, 60_000)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
     return () => {
       supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', onVisible)
-      clearInterval(poll)
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
     }
   }, [device, refresh])
+
+  // Fallback polling: every minute normally, every 10 seconds while live updates or the network are down.
+  useEffect(() => {
+    if (!device) return
+    const poll = setInterval(refresh, liveUp && !offline ? 60_000 : 10_000)
+    return () => clearInterval(poll)
+  }, [device, refresh, liveUp, offline])
 
   // Countdown tick; fetch the new clue when its time comes.
   useEffect(() => {
@@ -120,6 +143,7 @@ export default function PlayerHome() {
 
   const header = (
     <>
+      {offline && <div className="net-banner">{t('net.offline')}</div>}
       <div className="top-row">
         <div className="badge">Race Day</div>
         <LanguageSwitch />
@@ -129,6 +153,7 @@ export default function PlayerHome() {
         <span className="dot big" style={{ background: view.team.color }} />
         {isTeam ? view.team.name : t('player.following', { name: view.team.name })}
       </h1>
+      <MessageBanner playId={view.play.id} reloadKey={Date.parse(view.server_now)} />
     </>
   )
 

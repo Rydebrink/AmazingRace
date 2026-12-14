@@ -621,3 +621,56 @@ body {
   font-size: 18px;
   margin: 4px 0;
 }
+
+/* Connection and messages (phone) */
+.net-banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: -48px -24px 8px;
+  padding: 10px 24px;
+  background: #9a5b00;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  text-align: center;
+}
+
+.msg-banner {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: #fff4d6;
+  border: 2px solid #e9a400;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 4px 0;
+  animation: pop 0.5s ease-out 1;
+}
+
+.msg-banner > div {
+  flex: 1;
+}
+
+.msg-banner p {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.msg-from {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9a5b00;
+}
+
+.join .msg-banner button {
+  flex: none;
+  font-size: 15px;
+  padding: 8px 14px;
+  border-radius: 8px;
+}

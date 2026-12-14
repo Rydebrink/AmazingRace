@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useI18n } from '../i18n'
 import type { Key } from '../i18n/en'
@@ -9,6 +9,21 @@ type Status = 'idle' | 'locating' | Key
 export default function CheckInButton({ onCheckedIn }: { onCheckedIn: () => void }) {
   const { t } = useI18n()
   const [status, setStatus] = useState<Status>('idle')
+  const waiting = useRef(false)
+
+  // When offline, check in again as soon as the phone is back online.
+  useEffect(() => {
+    const retry = () => {
+      if (waiting.current) {
+        waiting.current = false
+        checkIn()
+      }
+    }
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  })
+
+  const isNetworkError = (message: string) => !navigator.onLine || /fetch|network|load failed|timeout/i.test(message)
 
   function checkIn() {
     if (!navigator.geolocation) {
@@ -23,7 +38,13 @@ export default function CheckInButton({ onCheckedIn }: { onCheckedIn: () => void
           p_lng: pos.coords.longitude,
           p_accuracy: pos.coords.accuracy,
         })
-        if (error) return setStatus('checkin.failed')
+        if (error) {
+          if (isNetworkError(error.message)) {
+            waiting.current = true
+            return setStatus('checkin.offline')
+          }
+          return setStatus('checkin.failed')
+        }
         const res = data as { ok: boolean; reason?: string }
         if (res.ok) {
           navigator.vibrate?.(200)
@@ -45,7 +66,11 @@ export default function CheckInButton({ onCheckedIn }: { onCheckedIn: () => void
       <button className="checkin-btn" onClick={checkIn} disabled={status === 'locating'}>
         {status === 'locating' ? t('checkin.locating') : t('checkin.button')}
       </button>
-      {message ? <p className={status === 'checkin.tooFar' ? 'checkin-msg warn' : 'checkin-msg'}>{message}</p> : <p className="join-note">{t('checkin.hint')}</p>}
+      {message ? (
+        <p className={status === 'checkin.tooFar' || status === 'checkin.offline' ? 'checkin-msg warn' : 'checkin-msg'}>{message}</p>
+      ) : (
+        <p className="join-note">{t('checkin.hint')}</p>
+      )}
     </div>
   )
 }

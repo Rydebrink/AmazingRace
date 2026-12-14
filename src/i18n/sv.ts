@@ -90,6 +90,8 @@ export const sv: Dict = {
   'checkin.gpsDenied': 'Telefonen får inte dela sin position. Tillåt plats för sajten, eller be spelledaren checka in er.',
   'checkin.gpsFailed': 'Kunde inte få någon GPS-position. Försök igen utomhus, eller be spelledaren checka in er.',
   'checkin.failed': 'Incheckningen misslyckades. Försök igen.',
+  'checkin.offline': 'Ingen anslutning. Ni checkas in automatiskt när nätet är tillbaka.',
+  'net.offline': 'Ingen anslutning – försöker igen…',
   'checkin.hint': 'Checka in när hela laget är på plats.',
   'task.arrived': 'Ni är framme!',
   'task.place': (v: V) => `Ni kom ${((v: V) => `${v.n}:${[1, 2].includes(Number(v.n) % 10) && ![11, 12].includes(Number(v.n) % 100) ? 'a' : 'e'}`)(v)}`,
@@ -241,6 +243,10 @@ export const sv: Dict = {
 
   // Admin: spelkontroll
   'live.title': 'Spelkontroll',
+  'nav.jumpLive': 'Kontroll',
+  'nav.jumpMsg': 'Meddelande',
+  'nav.jumpBoard': 'Topplista',
+  'nav.jumpTeams': 'Lag',
   'live.noTeams': 'Lägg till lag innan du startar.',
   'live.startAll': 'Starta etapp {n} för alla lag',
   'live.startAllHint': '{name}',
@@ -296,6 +302,18 @@ export const sv: Dict = {
   'adm.confirmReveal': 'Visa slutresultatet på alla telefoner nu?',
   'adm.hide': 'Dölj slutresultatet igen',
   'adm.revealed': 'Slutresultatet visas på alla telefoner.',
+
+  // Meddelanden
+  'msg.title': 'Meddelande till alla telefoner',
+  'msg.placeholder': 't.ex. Lunchen drar över – nästa etapp startar 14:30',
+  'msg.send': 'Skicka',
+  'msg.sending': 'Skickar…',
+  'msg.sent': 'Skickat till alla telefoner',
+  'msg.sentPush': 'Skickat · notis till {n} telefoner',
+  'msg.history': 'Skickade meddelanden',
+  'msg.confirmDelete': 'Ta bort meddelandet? Det försvinner från telefonerna.',
+  'msg.fromGm': 'Från spelledaren',
+  'msg.ok': 'OK',
 
   // Telefon: slutresultat
   'final.title': 'Slutresultat',

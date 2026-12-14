@@ -59,7 +59,7 @@ export default function AdminApp() {
     <div className="admin">
       <header className="admin-header">
         <Link to="/admin" className="brand">
-          <span className="brand-badge">Race Day</span> {t('admin.gameMaster')}
+          <span className="brand-badge">Race Day</span> <span className="brand-text">{t('admin.gameMaster')}</span>
         </Link>
         <nav className="admin-nav">
           <NavLink to="/admin" end>

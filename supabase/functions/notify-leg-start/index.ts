@@ -1,4 +1,4 @@
-// Sends a push notification to the phones in a play when the game master starts a leg.
+// Sends push notifications to the phones in a play: a leg has started, a message, or the final results.
 // Called by the admin view right after start_leg. Only the game master may call it.
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -15,6 +15,11 @@ const json = (body: unknown, status = 200) =>
 const MESSAGES: Record<string, (n: number) => { title: string; body: string }> = {
   sv: (n) => ({ title: `Etapp ${n} har startat!`, body: 'Öppna appen för första ledtråden.' }),
   en: (n) => ({ title: `Leg ${n} has started!`, body: 'Open the app for the first clue.' }),
+}
+
+const MESSAGE_TITLE: Record<string, string> = {
+  sv: 'Meddelande från spelledaren',
+  en: 'Message from the game master',
 }
 
 const FINAL: Record<string, { title: string; body: string }> = {
@@ -36,8 +41,10 @@ Deno.serve(async (req) => {
   const { data: isAdmin, error: adminError } = await asCaller.rpc('is_admin')
   if (adminError || !isAdmin) return json({ error: 'Only the game master can send notifications' }, 403)
 
-  const { play_id, team_id, leg_number, kind = 'leg' } = await req.json()
-  if (!play_id || (kind === 'leg' && !leg_number)) return json({ error: 'play_id and leg_number are required' }, 400)
+  const { play_id, team_id, leg_number, kind = 'leg', text } = await req.json()
+  if (!play_id || (kind === 'leg' && !leg_number) || (kind === 'message' && !text)) {
+    return json({ error: 'play_id plus leg_number (leg) or text (message) are required' }, 400)
+  }
 
   const db = createClient(url, serviceKey)
   const { data: settings, error: settingsError } = await db.rpc('get_push_settings')
@@ -55,7 +62,12 @@ Deno.serve(async (req) => {
 
   await Promise.allSettled(
     (subs ?? []).map(async (s) => {
-      const msg = kind === 'final' ? (FINAL[s.lang] ?? FINAL.sv) : (MESSAGES[s.lang] ?? MESSAGES.sv)(leg_number)
+      const msg =
+        kind === 'final'
+          ? (FINAL[s.lang] ?? FINAL.sv)
+          : kind === 'message'
+            ? { title: MESSAGE_TITLE[s.lang] ?? MESSAGE_TITLE.sv, body: String(text).slice(0, 240) }
+            : (MESSAGES[s.lang] ?? MESSAGES.sv)(leg_number)
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },

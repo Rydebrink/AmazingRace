@@ -90,6 +90,8 @@ export const en = {
   'checkin.gpsDenied': "The phone isn't allowed to share its location. Allow location for this site, or ask the game master to check you in.",
   'checkin.gpsFailed': "Couldn't get a GPS position. Try again outdoors, or ask the game master to check you in.",
   'checkin.failed': 'Check-in failed. Try again.',
+  'checkin.offline': 'No connection. You will be checked in automatically when the network is back.',
+  'net.offline': 'No connection – trying again…',
   'checkin.hint': 'Check in when the whole team is at the place.',
   'task.arrived': "You're here!",
   'task.place': (v: V) => {
@@ -245,6 +247,10 @@ export const en = {
 
   // Admin: live control
   'live.title': 'Live control',
+  'nav.jumpLive': 'Control',
+  'nav.jumpMsg': 'Message',
+  'nav.jumpBoard': 'Leaderboard',
+  'nav.jumpTeams': 'Teams',
   'live.noTeams': 'Add teams before starting.',
   'live.startAll': 'Start leg {n} for all teams',
   'live.startAllHint': '{name}',
@@ -300,6 +306,18 @@ export const en = {
   'adm.confirmReveal': 'Reveal the final results on every phone now?',
   'adm.hide': 'Hide final results again',
   'adm.revealed': 'Final results are shown on all phones.',
+
+  // Messages
+  'msg.title': 'Message to all phones',
+  'msg.placeholder': 'e.g. Lunch runs late – the next leg starts at 14:30',
+  'msg.send': 'Send',
+  'msg.sending': 'Sending…',
+  'msg.sent': 'Sent to all phones',
+  'msg.sentPush': 'Sent · notification to {n} phones',
+  'msg.history': 'Sent messages',
+  'msg.confirmDelete': 'Delete this message? It disappears from the phones.',
+  'msg.fromGm': 'From the game master',
+  'msg.ok': 'OK',
 
   // Phone: final results
   'final.title': 'Final results',
