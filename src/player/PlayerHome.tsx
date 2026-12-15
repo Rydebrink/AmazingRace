@@ -146,7 +146,16 @@ export default function PlayerHome() {
       setNow(Date.now())
       // Fetch again when the next clue is due, or when the leg's time runs out.
       const l = view?.leg
-      const due = [l?.next_clue_at, l && !l.checked_in_at && !l.timed_out ? l.deadline_at : null]
+      // The automatic start of the next leg: ask the server to start it as soon as our countdown ends.
+      if (l?.next_leg_at && view?.role === 'team' && Date.now() + offset.current >= Date.parse(l.next_leg_at)
+          && refetchingFor.current !== `start:${l.next_leg_at}`) {
+        refetchingFor.current = `start:${l.next_leg_at}`
+        setTimeout(() => {
+          supabase.rpc('start_my_due_leg').then(() => refresh(), () => refresh())
+        }, 400)
+        return
+      }
+      const due = [l?.next_clue_at, l?.next_leg_at, l && !l.checked_in_at && !l.timed_out ? l.deadline_at : null]
       for (const at of due) {
         if (at && Date.now() + offset.current >= Date.parse(at) && refetchingFor.current !== at) {
           refetchingFor.current = at
@@ -318,6 +327,22 @@ export default function PlayerHome() {
     </div>
   )
 
+  // What happens next after check-in: a countdown to the automatic start, tasks left, or wait for the game master.
+  const msToNextLeg = leg.next_leg_at ? Date.parse(leg.next_leg_at) - (now + offset.current) : null
+  const nextLegNote =
+    msToNextLeg !== null ? (
+      <div className="next-leg-card" role="status">
+        <span>{t('auto.startsIn')}</span>
+        <strong>{msToNextLeg > 0 ? formatElapsed(msToNextLeg + 999) : t('auto.startingNow')}</strong>
+      </div>
+    ) : leg.auto_next && (leg.required_left ?? 0) > 0 ? (
+      <p className="join-note strong">{t('auto.tasksLeft', { n: leg.required_left ?? 0 })}</p>
+    ) : leg.social ? (
+      <p className="join-note">{t('auto.social')}</p>
+    ) : (
+      <p className="join-note">{t('task.waitResult')}</p>
+    )
+
   // Checked in: placement and the task
   if (leg.checked_in_at) {
     return (
@@ -336,7 +361,7 @@ export default function PlayerHome() {
         <TaskList tasks={leg.tasks.filter((x) => x.timing === 'on_site')} title={t('tk.here')} {...taskProps} />
         <TaskList tasks={leg.tasks.filter((x) => x.timing !== 'on_site')} title={t('tk.onTheWay')} {...taskProps} />
         <TaskList tasks={view.bonus_tasks ?? []} title={t('tk.bonusSection')} doneBy={doneBy} {...taskProps} closedNote={t('tk.closedBonus')} />
-        <p className="join-note">{t('task.waitResult')}</p>
+        {nextLegNote}
         <PushCard />
         {standings}
         {followSwitch}

@@ -9,6 +9,7 @@ export type LiveLeg = {
   skipped: boolean
   clue_interval_sec: number | null
   max_minutes: number | null
+  is_social_stop?: boolean
   task_bonus_points: number
   play_clues: { count: number }[]
 }
@@ -21,6 +22,9 @@ type TeamLeg = {
   started_at: string | null
   extra_clues: number
   extra_minutes: number
+  completed_at: string | null
+  next_start_at: string | null
+  auto_paused: boolean
   checked_in_at: string | null
   check_in_method: 'gps' | 'manual' | null
   placement: number | null
@@ -36,10 +40,11 @@ type Props = {
   teams: LiveTeam[]
   defaultIntervalSec: number
   defaultMaxMinutes: number | null
+  autoAdvance?: boolean
   mode: 'placement' | 'time'
 }
 
-export default function LiveControl({ playId, legs, teams, defaultIntervalSec, defaultMaxMinutes, mode }: Props) {
+export default function LiveControl({ playId, legs, teams, defaultIntervalSec, defaultMaxMinutes, autoAdvance = false, mode }: Props) {
   const { t, lang } = useI18n()
   const [rows, setRows] = useState<TeamLeg[]>([])
   const [attempts, setAttempts] = useState<Attempt[]>([])
@@ -56,7 +61,7 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, d
     if (!legIds) return
     const { data, error } = await supabase
       .from('team_legs')
-      .select('id, team_id, play_leg_id, started_at, extra_clues, extra_minutes, checked_in_at, check_in_method, placement, task_points, finished_at')
+      .select('id, team_id, play_leg_id, started_at, extra_clues, extra_minutes, completed_at, next_start_at, auto_paused, checked_in_at, check_in_method, placement, task_points, finished_at')
       .in('play_leg_id', legIds.split(','))
     if (error) setError(error.message)
     else setRows(data as TeamLeg[])
@@ -151,6 +156,13 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, d
     load()
   }
 
+  async function setPaused(teamLegId: string, paused: boolean) {
+    setError(null)
+    const { error } = await supabase.rpc('set_auto_paused', { p_team_leg_id: teamLegId, p_paused: paused })
+    if (error) setError(error.message)
+    load()
+  }
+
   async function addTime(teamLegId: string, minutes: number) {
     setError(null)
     const { error } = await supabase.rpc('add_leg_time', { p_team_leg_id: teamLegId, p_minutes: minutes })
@@ -199,6 +211,7 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, d
           let line2 = ''
           let canNextClue = false
           let timeLine: { text: string; cls: string } | null = null
+          let autoLine: { text: string; cls: string; action?: 'pause' | 'resume' } | null = null
           if (cur) {
             const total = cur.leg.play_clues[0]?.count ?? 0
             const step = (cur.leg.clue_interval_sec ?? defaultIntervalSec) * 1000
@@ -216,6 +229,18 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, d
               ]
                 .filter(Boolean)
                 .join(' · ')
+              // Automatic start of the next leg (not after social stops, not after the last leg).
+              if (autoAdvance && !cur.leg.is_social_stop && next) {
+                if (cur.row.auto_paused) autoLine = { text: t('live.autoPaused'), cls: 'warn', action: 'resume' }
+                else if (cur.row.next_start_at) {
+                  const left = Date.parse(cur.row.next_start_at) - now
+                  autoLine = {
+                    text: left > 0 ? t('live.autoIn', { time: formatCountdown(left) }) : t('live.autoNow'),
+                    cls: 'ok',
+                    action: 'pause',
+                  }
+                } else if (!cur.row.completed_at) autoLine = { text: t('live.autoWaitingTasks'), cls: 'muted', action: 'pause' }
+              }
             } else {
               const nextIn = Date.parse(cur.row.started_at!) + base * step - now
               line2 = `${t('live.clueOf', { r: revealed, t: total })} · ${
@@ -242,6 +267,16 @@ export default function LiveControl({ playId, legs, teams, defaultIntervalSec, d
               </div>
               <div className="ts-line">{line1}</div>
               {line2 && <div className="ts-line muted small">{line2}</div>}
+              {autoLine && (
+                <div className={`ts-line small ${autoLine.cls}`}>
+                  {autoLine.text}
+                  {autoLine.action && (
+                    <button className="btn small link" onClick={() => setPaused(cur!.row.id, autoLine!.action === 'pause')}>
+                      {autoLine.action === 'pause' ? t('live.autoPause') : t('live.autoResume')}
+                    </button>
+                  )}
+                </div>
+              )}
               {timeLine && (
                 <div className={`ts-line small ${timeLine.cls}`}>
                   {timeLine.text}

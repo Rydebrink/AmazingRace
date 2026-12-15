@@ -52,7 +52,10 @@ function TaskCard({ task, doneBy, ...common }: Common & { task: PlayerTask; done
     ) : done ? (
       <span className="tk-chip">{t('tk.submitted')}</span>
     ) : (
-      <span className="tk-chip quiet">{t('tk.upTo', { n: task.max_points })}</span>
+      <>
+        {task.required && <span className="tk-chip req">{t('tk.required')}</span>}
+        <span className="tk-chip quiet">{t('tk.upTo', { n: task.max_points })}</span>
+      </>
     )
 
   return (

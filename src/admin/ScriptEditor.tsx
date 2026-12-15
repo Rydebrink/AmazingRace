@@ -149,6 +149,23 @@ export default function ScriptEditor() {
             />
             <small className="muted">{t('editor.maxLegHint')}</small>
           </label>
+          <label className="check">
+            <input type="checkbox" checked={script.auto_advance} onChange={(e) => set('auto_advance', e.target.checked)} />
+            <span>{t('editor.autoAdvance')}</span>
+          </label>
+          {script.auto_advance && (
+            <label className="field">
+              <span>{t('editor.autoDelay')}</span>
+              <input
+                type="number"
+                min={0}
+                max={60}
+                value={Math.round(script.auto_advance_delay_sec / 60)}
+                onChange={(e) => set('auto_advance_delay_sec', Math.max(0, Number(e.target.value) || 0) * 60)}
+              />
+              <small className="muted">{t('editor.autoHint')}</small>
+            </label>
+          )}
           <label className="field">
             <span>{t('editor.scoring')}</span>
             <select

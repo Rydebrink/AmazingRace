@@ -1,6 +1,7 @@
 // Sends push notifications to the phones in a play: a leg has started, a message, or the final results.
 // Called by the admin view (game master only), or by the database's minute job for
-// leg-time warnings (kinds 'warning' and 'timeout') and game-master notices (kind 'admin'),
+// leg-time warnings (kinds 'warning' and 'timeout'), automatic leg starts (kind 'auto_leg')
+// and game-master notices (kind 'admin'),
 // which proves itself with a shared secret.
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -138,7 +139,7 @@ Deno.serve(async (req) => {
   if (settingsError || !settings?.vapid_private) return json({ error: 'Push keys are not configured' }, 500)
 
   const { play_id, team_id, leg_number, kind = 'leg', text, type, data } = await req.json()
-  const timerKind = kind === 'warning' || kind === 'timeout' || kind === 'admin'
+  const timerKind = kind === 'warning' || kind === 'timeout' || kind === 'admin' || kind === 'auto_leg'
 
   // Leg-time warnings come from the database job; everything else from the game master.
   const cronSecret = req.headers.get('x-cron-secret')

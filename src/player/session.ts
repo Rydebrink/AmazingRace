@@ -102,6 +102,7 @@ export type PlayerTask = {
   body: string | null
   max_points: number
   time_limit_sec: number | null
+  required?: boolean
   question_count: number | null
   opened_at: string | null
   submitted_at: string | null
@@ -141,6 +142,11 @@ export type TeamView = {
     revealed_count: number
     next_clue_at: string | null
     deadline_at: string | null
+    social: boolean
+    auto_next: boolean
+    required_left: number | null
+    completed_at: string | null
+    next_leg_at: string | null
     timed_out: boolean
     destination: null | { name: string | null; address: string | null; lat: number | null; lng: number | null }
     clues: { n: number; text: string; image: string | null }[]

@@ -1376,3 +1376,12 @@ h1 .kind-badge { vertical-align: middle; font-size: 12px; }
     align-items: stretch;
   }
 }
+
+.ts-line.ok {
+  color: #1f7a3a;
+  font-weight: 600;
+}
+
+.check.span-2 {
+  grid-column: 1 / -1;
+}

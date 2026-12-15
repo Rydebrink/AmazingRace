@@ -941,3 +941,31 @@ body {
   font-weight: 700;
   text-decoration: none;
 }
+
+/* Automatic start of the next leg */
+.next-leg-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: #14213d;
+  color: #fff;
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin: 10px 0;
+}
+
+.next-leg-card strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.join-note.strong {
+  font-weight: 600;
+  color: #14213d;
+}
+
+.tk-chip.req {
+  background: #fde8c8;
+  color: #8a4b00;
+}

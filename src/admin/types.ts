@@ -18,6 +18,8 @@ export type Task = {
   body: string
   max_points: number
   time_limit_sec: number | null
+  /** On-site answer/quiz/photo: must be submitted before the next leg starts automatically. */
+  required: boolean
   config: { accepted?: string[]; questions?: QuizQuestion[] }
 }
 
@@ -48,6 +50,8 @@ export type Script = {
   city: string
   clue_interval_sec: number
   max_leg_minutes: number | null
+  auto_advance: boolean
+  auto_advance_delay_sec: number
   scoring_mode: ScoringMode
   placement_points: number[]
   legs: Leg[]
@@ -85,6 +89,7 @@ export const newTask = (kind: TaskKind): Task => ({
   body: '',
   max_points: 3,
   time_limit_sec: kind === 'quiz' ? 30 : null,
+  required: kind !== 'info',
   config:
     kind === 'quiz'
       ? { questions: [{ text: '', options: ['', ''], correct: 0 }] }
@@ -99,6 +104,8 @@ export const newScript = (): Script => ({
   city: '',
   clue_interval_sec: 300,
   max_leg_minutes: null,
+  auto_advance: true,
+  auto_advance_delay_sec: 300,
   scoring_mode: 'placement',
   placement_points: [4, 3, 2, 1],
   legs: [],
@@ -115,6 +122,7 @@ const taskFromDb = (t: any): Task => ({
   body: t.body ?? '',
   max_points: t.max_points ?? 0,
   time_limit_sec: t.time_limit_sec,
+  required: t.required ?? true,
   config: t.config ?? {},
 })
 
@@ -126,6 +134,8 @@ export function scriptFromDb(row: any): Script {
     city: row.city ?? '',
     clue_interval_sec: row.clue_interval_sec ?? 300,
     max_leg_minutes: row.max_leg_minutes ?? null,
+    auto_advance: row.auto_advance ?? true,
+    auto_advance_delay_sec: row.auto_advance_delay_sec ?? 300,
     scoring_mode: row.scoring_mode ?? 'placement',
     placement_points: row.placement_points ?? [4, 3, 2, 1],
     legs: legs.map((l: any) => ({

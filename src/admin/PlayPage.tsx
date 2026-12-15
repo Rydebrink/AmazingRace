@@ -15,6 +15,8 @@ type Play = {
   status: 'setup' | 'live' | 'finished'
   clue_interval_sec: number
   max_leg_minutes: number | null
+  auto_advance: boolean
+  auto_advance_delay_sec: number
   scoring_mode: 'placement' | 'time'
   placement_points: number[]
   show_leaderboard: boolean
@@ -62,7 +64,7 @@ export default function PlayPage() {
   const loadPlay = useCallback(async () => {
     const { data, error } = await supabase
       .from('plays')
-      .select('id, name, game_code, status, clue_interval_sec, max_leg_minutes, scoring_mode, placement_points, show_leaderboard, revealed_at, scripts(id, name)')
+      .select('id, name, game_code, status, clue_interval_sec, max_leg_minutes, auto_advance, auto_advance_delay_sec, scoring_mode, placement_points, show_leaderboard, revealed_at, scripts(id, name)')
       .eq('id', id)
       .single()
     if (error) setError(error.message)
@@ -224,6 +226,7 @@ export default function PlayPage() {
         teams={teams}
         defaultIntervalSec={play.clue_interval_sec}
         defaultMaxMinutes={play.max_leg_minutes}
+        autoAdvance={play.auto_advance}
         mode={play.scoring_mode}
       />
 
@@ -354,6 +357,25 @@ export default function PlayPage() {
               }}
             />
           </label>
+          <label className="check">
+            <input type="checkbox" checked={play.auto_advance} onChange={(e) => savePlay({ auto_advance: e.target.checked })} />
+            <span>{t('editor.autoAdvance')}</span>
+          </label>
+          {play.auto_advance && (
+            <label className="field">
+              <span>{t('editor.autoDelay')}</span>
+              <input
+                type="number"
+                min={0}
+                max={60}
+                defaultValue={Math.round(play.auto_advance_delay_sec / 60)}
+                onBlur={(e) => {
+                  const v = Math.max(0, Number(e.target.value) || 0) * 60
+                  if (v !== play.auto_advance_delay_sec) savePlay({ auto_advance_delay_sec: v })
+                }}
+              />
+            </label>
+          )}
           <label className="field">
             <span>{t('editor.scoring')}</span>
             <select value={play.scoring_mode} onChange={(e) => savePlay({ scoring_mode: e.target.value as Play['scoring_mode'] })}>

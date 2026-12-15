@@ -145,6 +145,12 @@ export function TaskFields({ task, onChange }: { task: Task; onChange: (t: Task)
           <span>{t('te.taskTitle')}</span>
           <input value={task.title} placeholder={t('te.taskTitlePh')} onChange={(e) => set('title', e.target.value)} />
         </label>
+        {task.timing === 'on_site' && task.kind !== 'info' && (
+          <label className="check span-2">
+            <input type="checkbox" checked={task.required} onChange={(e) => set('required', e.target.checked)} />
+            <span>{t('te.required')}</span>
+          </label>
+        )}
         {task.timing !== 'bonus' && (
         <label className="field">
           <span>{t('te.timing')}</span>
